@@ -65,7 +65,7 @@ export function createProposal(
 ): { ok: true; proposals: PromotionProposal[]; proposal: PromotionProposal } | Fail {
   const { placement, eligibility, settings } = input
   const rules = settings.rules
-  if (!settings.configured) return { ok: false, errors: ['Chưa cài đặt lộ trình. CEO/HR cần lưu Cài đặt lộ trình trước khi đề xuất nâng bậc.'] }
+  if (!settings.configured) return { ok: false, errors: ['Chưa cài đặt lộ trình. CEO cần lưu Cài đặt lộ trình trước khi đề xuất nâng bậc.'] }
   const reason = typeof input.reason === 'string' ? input.reason.trim() : ''
   if (placement.employee_id === actor.id) return { ok: false, errors: ['Không được tự đề xuất nâng bậc cho chính mình.'] }
   if (!eligibility.next) return { ok: false, errors: ['Nhân viên đã ở bậc cao nhất của lộ trình.'] }
@@ -144,9 +144,12 @@ export function decideProposal(
   if (proposal.status !== 'pending') return { ok: false, errors: ['Đề xuất này đã được xử lý.'] }
   const note = typeof input.note === 'string' ? input.note.trim().slice(0, 1000) : ''
   const nowIso = now.toISOString()
-  const done = (status: PromotionStatus, extra: Partial<PromotionProposal> = {}): PromotionProposal => ({
-    ...proposal, status, decided_by: actor.id, decided_by_name: actor.name, decided_at: nowIso, decision_note: note, ...extra,
-  })
+  const done = (status: PromotionStatus, extra: Partial<PromotionProposal> = {}): PromotionProposal => {
+    // CEO tự đề xuất rồi tự duyệt: ghi rõ trong ghi chú để sau này đối soát.
+    const selfNote = status !== 'cancelled' && actor.id === proposal.proposed_by && actor.role.toLowerCase() === 'ceo' ? CEO_SELF_APPROVAL_NOTE : ''
+    const decisionNote = selfNote ? (note ? `${selfNote} ${note}` : selfNote) : note
+    return { ...proposal, status, decided_by: actor.id, decided_by_name: actor.name, decided_at: nowIso, decision_note: decisionNote, ...extra }
+  }
   const replace = (next: PromotionProposal) => state.proposals.map((p) => (p.id === next.id ? next : p))
 
   if (input.decision === 'cancel') {
@@ -158,7 +161,8 @@ export function decideProposal(
 
   if (actor.id === proposal.employee_id) return { ok: false, errors: ['Không được tự duyệt đề xuất của chính mình.'] }
   if (!canApproveGrade(settings, actor.role, proposal.to_grade)) return { ok: false, errors: [`Vai trò của bạn chưa được duyệt nâng lên ${proposal.to_grade}.`] }
-  if (settings.approval.require_different_approver && actor.id === proposal.proposed_by) {
+  const selfProposed = actor.id === proposal.proposed_by
+  if (selfProposed && mustUseDifferentApprover(settings, actor.role)) {
     return { ok: false, errors: ['Người duyệt phải khác người đề xuất (theo Cài đặt).'] }
   }
 
@@ -178,6 +182,8 @@ export function decideProposal(
   }
   if (!CAREER_GRADE_CODES.includes(proposal.to_grade)) return { ok: false, errors: ['Bậc đề xuất không hợp lệ.'] }
 
+  const next = done('approved', { effective_date: effectiveDate })
+  const approvedNote = next.decision_note || ''
   const nextPlacement: CareerPlacement = { ...placement, grade_code: proposal.to_grade, effective_date: effectiveDate, updated_at: nowIso, updated_by: actor.id }
   const entry: CareerGradeHistoryEntry = {
     id: makeId(),
@@ -188,12 +194,11 @@ export function decideProposal(
     from_position: proposal.position,
     to_position: proposal.position,
     effective_date: effectiveDate,
-    reason: note ? `${proposal.reason} — Duyệt: ${note}` : proposal.reason,
+    reason: approvedNote ? `${proposal.reason} — Duyệt: ${approvedNote}` : proposal.reason,
     decided_by: actor.id,
     decided_by_name: actor.name,
     created_at: nowIso,
   }
-  const next = done('approved', { effective_date: effectiveDate })
   return {
     ok: true,
     proposals: replace(next),
@@ -213,4 +218,15 @@ export function workingDaysSince(isoStart: string, today: string, nonWorkingWeek
     if (!nonWorkingWeekdays.includes(d.getUTCDay())) days += 1
   }
   return days
+}
+
+export const CEO_SELF_APPROVAL_NOTE = '[CEO tự đề xuất và tự duyệt: không có cấp duyệt cao hơn CEO.]'
+
+/**
+ * Quy tắc "người duyệt phải khác người đề xuất" áp cho mọi vai trò trừ CEO:
+ * CEO là cấp duyệt cao nhất (không có HR riêng), nên vẫn được duyệt đề xuất do chính CEO tạo.
+ * Không ai, kể cả CEO, được duyệt đề xuất nâng bậc của chính mình.
+ */
+export function mustUseDifferentApprover(settings: CareerPathSettings, actorRole: string): boolean {
+  return Boolean(settings.approval.require_different_approver) && (actorRole || '').toLowerCase() !== 'ceo'
 }

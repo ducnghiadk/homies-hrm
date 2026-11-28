@@ -75,7 +75,7 @@ export async function POST(req: NextRequest) {
     db.career_grade_history = result.history
     pushCareerNotices(db, [{
       title: 'Bậc của bạn đã được cập nhật',
-      message: `HR đã xếp bạn ở bậc ${result.placement.grade_code} (hiệu lực ${result.placement.effective_date}). Xem chi tiết ở "Lộ trình của tôi".`,
+      message: `Bạn đã được xếp ở bậc ${result.placement.grade_code} (hiệu lực ${result.placement.effective_date}). Xem chi tiết ở "Lộ trình của tôi".`,
       target_user_id: employee.id,
       metadata: { link: '/career-path/me' },
     }])

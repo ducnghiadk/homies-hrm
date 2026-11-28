@@ -89,7 +89,7 @@ export default function MyCareerPathPage() {
       {data && !placement && (
         <div className={cardClass}>
           <p className="text-sm text-[#001D3D]">Bạn chưa được xếp bậc trên lộ trình mới.</p>
-          <p className="mt-1 text-xs text-gray-500">HR sẽ xếp bậc ban đầu theo năng lực thực tế. Khi có bậc, trang này sẽ hiện mức kỹ năng và điều kiện lên bậc.</p>
+          <p className="mt-1 text-xs text-gray-500">CEO sẽ xếp bậc ban đầu theo năng lực thực tế. Khi có bậc, trang này sẽ hiện mức kỹ năng và điều kiện lên bậc.</p>
         </div>
       )}
 

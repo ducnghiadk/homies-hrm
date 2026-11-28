@@ -145,7 +145,7 @@ export default function CareerAssessmentPage() {
                 ))}
                 {data && rows.length === 0 && (
                   <li className="py-6 text-center text-sm text-gray-500">
-                    {data.placements.length === 0 ? 'Chưa có nhân viên nào được xếp bậc. HR cần xếp bậc trước.' : 'Không có nhân viên phù hợp.'}
+                    {data.placements.length === 0 ? 'Chưa có nhân viên nào được xếp bậc. CEO cần xếp bậc trước.' : 'Không có nhân viên phù hợp.'}
                   </li>
                 )}
               </ul>

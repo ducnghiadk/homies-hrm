@@ -24,7 +24,7 @@ const WHEN_NOT_MET: [KpiWhenNotMet, string][] = [
   ['block', 'Chặn, không cho đề xuất'],
 ]
 
-const ESCALATE_ROLES = ['ceo', 'hr_admin', 'area_manager']
+const ESCALATE_ROLES = ['ceo', 'area_manager']
 
 /** Để trống = null (không xét); có nhập thì là số nguyên không âm (0 = không được phép lần nào). */
 const optNum = (raw: string): number | null => (raw.trim() === '' ? null : Math.max(0, Math.round(Number(raw) || 0)))

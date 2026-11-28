@@ -73,7 +73,7 @@ export async function POST(req: NextRequest) {
     }
     const placement = (db.career_placements || []).find((p) => p.employee_id === employee.id)
     if (!placement) {
-      return NextResponse.json({ success: false, message: 'Nhân viên chưa được xếp bậc. HR cần xếp bậc trước khi đánh giá.' }, { status: 400 })
+      return NextResponse.json({ success: false, message: 'Nhân viên chưa được xếp bậc. CEO cần xếp bậc trước khi đánh giá.' }, { status: 400 })
     }
     const result = applyAssessment(
       db.career_skill_assessments || [],

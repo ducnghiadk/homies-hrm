@@ -92,3 +92,19 @@ test('chưa cài đặt lộ trình thì không đề xuất; tắt ngoại lệ
   const r3 = createProposal([], { settings: noMin, placement, store_id: 's', eligibility: ready, months: 3, hours: 300, reason: '' }, sm, now, id)
   assert.ok(r3.ok, 'lý do không bắt buộc khi Cài đặt để 0')
 })
+
+test('CEO tự đề xuất vẫn tự duyệt được (không có cấp cao hơn), có ghi chú kiểm toán', () => {
+  const ceo = { id: 'emp-ceo', name: 'CEO', role: 'ceo' }
+  const r = createProposal([], { settings, placement, store_id: 's', eligibility: ready, months: 3, hours: 300, reason: 'Đạt đủ kỹ năng' }, ceo, now, id)
+  if (!r.ok) return assert.fail()
+  const state = { proposals: r.proposals, placements: [placement], history: [] }
+  const ok = decideProposal(state, { proposal_id: r.proposal.id, decision: 'approve', effective_date: '2026-12-01' }, settings, ceo, '2026-11-25', now, id)
+  assert.ok(ok.ok)
+  if (!ok.ok) return
+  assert.equal(ok.placements[0].grade_code, 'G2')
+  assert.ok((ok.proposal.decision_note || '').includes('CEO tự đề xuất'))
+  // CEO vẫn không được tự nâng bậc cho chính mình.
+  const selfPlacement = { ...placement, employee_id: 'emp-ceo' }
+  const selfProp = createProposal([], { settings, placement: selfPlacement, store_id: 's', eligibility: ready, months: 3, hours: 300, reason: 'Đạt đủ kỹ năng' }, ceo, now, id)
+  assert.ok(!selfProp.ok)
+})

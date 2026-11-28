@@ -362,7 +362,7 @@ export function normalizeCareerPathSettings(raw: Partial<CareerPathSettings> | n
     positions: d.positions.map((p) => ({ ...p, ...(raw.positions?.find((x) => x?.code === p.code) || {}), code: p.code })),
     grades,
     skills: Array.isArray(raw.skills) && raw.skills.length > 0 ? raw.skills : d.skills,
-    approval: { ...d.approval, ...(raw.approval || {}) },
+    approval: withCeoAuthority({ ...d.approval, ...(raw.approval || {}) }),
     rules: { ...d.rules, ...(raw.rules || {}) },
     kpi: { ...d.kpi, ...(raw.kpi || {}) },
     reminders: { ...d.reminders, ...(raw.reminders || {}) },
@@ -371,4 +371,16 @@ export function normalizeCareerPathSettings(raw: Partial<CareerPathSettings> | n
     // Bản đã lưu trước khi có cờ này (có updated_at) coi như đã cài đặt.
     configured: raw.configured === true || Boolean(raw.updated_at),
   }
+}
+
+/**
+ * CEO luôn được chấm kỹ năng và duyệt nâng bậc (doanh nghiệp không có HR riêng, CEO làm luôn việc của HR),
+ * dù Cài đặt có bỏ chọn CEO. Vai trò khác giữ nguyên theo Cài đặt.
+ */
+function withCeoAuthority(a: CareerApprovalConfig): CareerApprovalConfig {
+  const add = (list: unknown) => {
+    const roles = Array.isArray(list) ? list.filter((r): r is string => typeof r === 'string') : []
+    return roles.some((r) => r.toLowerCase() === 'ceo') ? roles : [...roles, 'ceo']
+  }
+  return { ...a, assessor_roles: add(a.assessor_roles), approver_roles: add(a.approver_roles) }
 }

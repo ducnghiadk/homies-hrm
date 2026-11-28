@@ -62,7 +62,7 @@ function HoursBreakdownNote({ b }: { b: NonNullable<CareerProgressSummary['hours
   const parts: string[] = [`${b.official} giờ trong lịch đã chốt`]
   if (b.approved_off_schedule > 0) parts.push(`${b.approved_off_schedule} giờ ngoài lịch đã được duyệt`)
   if (b.legacy_counted > 0) parts.push(`${b.legacy_counted} giờ chấm công cũ`)
-  if (b.carried > 0) parts.push(`${b.carried} giờ HR nhập lúc xếp bậc`)
+  if (b.carried > 0) parts.push(`${b.carried} giờ nhập sẵn lúc xếp bậc`)
   const removed: string[] = []
   if (b.off_schedule_excluded > 0) removed.push(`${b.off_schedule_excluded} giờ ngoài lịch chưa được duyệt`)
   if (b.legacy_excluded > 0) removed.push(`${b.legacy_excluded} giờ chấm công cũ`)

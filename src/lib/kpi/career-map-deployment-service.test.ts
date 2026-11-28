@@ -195,19 +195,17 @@ describe('career map deployment service', () => {
     )
   })
 
-  it('allows only HR Admin to submit and only CEO to return or publish', () => {
+  it('allows HR Admin or CEO to submit and only CEO to return or publish', () => {
     const fixture = createSampleMap()
 
-    // CEO cannot submit draft
-    assert.throws(
-      () => submitCareerMapForApproval(fixture.map, { id: 'ceo_01', role: 'ceo' }, fixture.profiles, validationContext(fixture)),
-      /Chỉ HR Admin mới có quyền gửi duyệt sơ đồ lộ trình/
-    )
+    // CEO can submit draft (businesses without a separate HR role)
+    const ceoSubmitted = submitCareerMapForApproval(fixture.map, { id: 'ceo_01', role: 'ceo' }, fixture.profiles, validationContext(fixture))
+    assert.equal(ceoSubmitted.status, 'pending_approval')
 
     // generic admin cannot submit
     assert.throws(
       () => submitCareerMapForApproval(fixture.map, { id: 'admin_01', role: 'admin' }, fixture.profiles, validationContext(fixture)),
-      /Chỉ HR Admin mới có quyền gửi duyệt sơ đồ lộ trình/
+      /Chỉ CEO hoặc người soạn sơ đồ mới có quyền gửi duyệt sơ đồ lộ trình/
     )
 
     const submitted = submitCareerMapForApproval(fixture.map, { id: 'hr_01', role: 'hr_admin' }, fixture.profiles, validationContext(fixture))

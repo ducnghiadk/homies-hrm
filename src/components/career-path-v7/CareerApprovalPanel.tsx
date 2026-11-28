@@ -9,8 +9,9 @@ interface Props {
   onChange: (next: CareerPathSettings) => void
 }
 
-const ASSESSOR_CHOICES = ['shift_leader', 'store_manager', 'area_manager', 'hr_admin', 'ceo']
-const APPROVER_CHOICES = ['store_manager', 'area_manager', 'hr_admin', 'ceo']
+// CEO luôn có quyền (khóa sẵn); không hiện ô HR vì CEO làm luôn việc của HR.
+const ASSESSOR_CHOICES = ['shift_leader', 'store_manager', 'area_manager', 'ceo']
+const APPROVER_CHOICES = ['store_manager', 'area_manager', 'ceo']
 
 type NumKey = 'review_rounds_per_month' | 'respond_within_working_days' | 'assess_within_working_days' | 'notify_within_working_days'
 const NUM_FIELDS: { key: NumKey; label: string }[] = [
@@ -31,12 +32,14 @@ export default function CareerApprovalPanel({ settings, readOnly, onChange }: Pr
   const roleChips = (key: 'assessor_roles' | 'approver_roles', choices: string[]) => (
     <div className="mt-2 flex flex-wrap gap-2">
       {choices.map((role) => {
-        const on = a[key].includes(role)
+        const locked = role === 'ceo'
+        const on = locked || a[key].includes(role)
         return (
           <button
             key={role}
             type="button"
-            disabled={readOnly}
+            disabled={readOnly || locked}
+            title={locked ? 'CEO luôn có quyền này' : undefined}
             onClick={() => toggleRole(key, role)}
             className={`rounded-full border px-3 py-1 text-xs font-semibold ${on ? 'border-[#2F6FA8] bg-[#2F6FA8] text-white' : 'border-gray-200 bg-white text-gray-600'} disabled:opacity-60`}
           >
@@ -76,8 +79,8 @@ export default function CareerApprovalPanel({ settings, readOnly, onChange }: Pr
             <label className="flex items-start gap-2 rounded-xl border border-gray-200 p-3">
               <input type="checkbox" className="mt-1" disabled={readOnly} checked={a.require_different_approver} onChange={(e) => setApproval({ require_different_approver: e.target.checked })} />
               <span>
-                <span className="block text-sm font-semibold text-[#001D3D]">Người duyệt phải khác người đánh giá</span>
-                <span className="block text-xs text-gray-500">Không cho một người vừa chấm vừa tự duyệt (theo Playbook).</span>
+                <span className="block text-sm font-semibold text-[#001D3D]">Người duyệt phải khác người đề xuất</span>
+                <span className="block text-xs text-gray-500">Không cho một người vừa đề xuất vừa tự duyệt (theo Playbook). Riêng CEO là cấp duyệt cao nhất nên vẫn duyệt được đề xuất do mình tạo, hệ thống ghi chú lại.</span>
               </span>
             </label>
           </div>

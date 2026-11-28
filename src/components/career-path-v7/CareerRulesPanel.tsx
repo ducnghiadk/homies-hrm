@@ -96,7 +96,7 @@ export default function CareerRulesPanel({ settings, readOnly, onChange }: Props
             <select className={`${inputClass} mt-1`} disabled={readOnly} value={r.hours_from} onChange={(e) => set({ hours_from: e.target.value as HoursFrom })}>
               {HOURS_FROM.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
-            <span className="mt-1 block text-xs text-gray-500">Luôn cộng thêm số giờ HR nhập lúc xếp bậc.</span>
+            <span className="mt-1 block text-xs text-gray-500">Luôn cộng thêm số giờ nhập sẵn lúc xếp bậc.</span>
           </label>
           <label className="block">
             <span className="text-sm text-gray-600">Giờ nào được tính</span>

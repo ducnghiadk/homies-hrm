@@ -167,8 +167,8 @@ export function submitCareerMapForApproval(
   profiles: KpiPositionCriteriaProfile[],
   context?: CareerMapValidationContext
 ): KpiCareerMapVersion {
-  if (actor.role !== 'hr_admin') {
-    throw new Error('Chỉ HR Admin mới có quyền gửi duyệt sơ đồ lộ trình.')
+  if (actor.role !== 'hr_admin' && actor.role !== 'ceo') {
+    throw new Error('Chỉ CEO hoặc người soạn sơ đồ mới có quyền gửi duyệt sơ đồ lộ trình.')
   }
 
   if (map.status !== 'draft' && map.status !== 'returned') {
@@ -213,7 +213,7 @@ export function returnCareerMapDraft(
   }
 
   if (!reason || !reason.trim()) {
-    throw new Error('Cần nêu rõ lý do trả lại để HR Admin chỉnh sửa.')
+    throw new Error('Cần nêu rõ lý do trả lại để người soạn sơ đồ chỉnh sửa.')
   }
 
   return {
@@ -236,7 +236,7 @@ export function publishCareerMap(
   }
 
   if (map.status !== 'pending_approval') {
-    throw new Error('Chỉ có thể ban hành sơ đồ đang ở trạng thái Chờ duyệt (pending_approval). HR Admin cần gửi duyệt trước.')
+    throw new Error('Chỉ có thể ban hành sơ đồ đang ở trạng thái Chờ duyệt (pending_approval). Hãy bấm gửi duyệt trước.')
   }
 
   if (!effectiveFrom) {

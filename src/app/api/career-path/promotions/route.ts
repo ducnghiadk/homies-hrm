@@ -3,7 +3,7 @@ import { requireAuth, canAccessStore, isChainWideRole, hasRequiredRole, type Aut
 import { getServerDb, saveServerDb, type ServerDatabaseSchema } from '@/lib/server/db'
 import { careerApproverIds, pushCareerNotices } from '@/lib/server/career-notify'
 import { normalizeCareerPathSettings, type CareerPathSettings } from '@/lib/career-path/settings'
-import { canApproveGrade, createProposal, decideProposal, workingDaysSince, type PromotionProposal } from '@/lib/career-path/promotion'
+import { canApproveGrade, createProposal, mustUseDifferentApprover, decideProposal, workingDaysSince, type PromotionProposal } from '@/lib/career-path/promotion'
 import { buildCareerSummary, careerViewScope } from '@/lib/server/career-progress'
 import { getVnDateString } from '@/lib/time/vn-time'
 
@@ -22,7 +22,7 @@ function inStore(db: ServerDatabaseSchema, user: AuthenticatedUser, employeeId: 
 
 function canDecide(db: ServerDatabaseSchema, settings: CareerPathSettings, user: AuthenticatedUser, p: PromotionProposal) {
   if (p.status !== 'pending' || p.employee_id === user.userId) return false
-  if (settings.approval.require_different_approver && p.proposed_by === user.userId) return false
+  if (p.proposed_by === user.userId && mustUseDifferentApprover(settings, user.role)) return false
   return canApproveGrade(settings, user.role, p.to_grade) && inStore(db, user, p.employee_id)
 }
 
