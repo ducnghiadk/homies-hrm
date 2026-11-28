@@ -1,5 +1,10 @@
 # Known Issues - Các lỗi đã biết
 
+- Đã fix 2026-11-28 (Mẫu ca làm việc chỉ còn hiện 1 ca):
+  1) Nguyên nhân: khi máy chủ chưa lưu mẫu ca nào, `/api/shifts` trả danh sách ca mặc định; nhưng lần bấm "Lưu ca" đầu tiên tạo danh sách mới chỉ chứa đúng ca vừa lưu, nên các ca Trưa, Tối, Cao điểm trưa biến mất. Ngoài ra trang đọc mẫu ca bỏ qua màu, mã, bật/tắt, vị trí, chi nhánh đã lưu (luôn hiện giá trị mặc định), và nút lưu gửi số giờ cố định 5,5 giờ.
+  2) Cách giải quyết: lần lưu đầu giữ lại 4 ca mặc định (`ensureShiftTemplatesSeeded`); trang Mẫu ca hiện nút "Thêm lại ca mặc định" khi thiếu (CEO/HR, hành động `restore_default_templates`); đọc đúng các trường đã lưu; số giờ ca tính từ giờ bắt đầu/kết thúc. Không đổi cách tính lương, chấm công.
+  3) File liên quan: `src/lib/scheduling/default-shift-templates.ts` (có test), `src/app/api/shifts/route.ts`, `src/lib/adapters/shift-adapter.ts`, `src/app/settings/schedule-rules/shifts/page.tsx`.
+
 - Đã fix 2026-11-28 (CEO làm luôn phần việc HR — quán không có HR riêng):
   1) Nguyên nhân: một số bước chỉ cho vai trò HR: gửi duyệt và sửa cấu trúc Sơ đồ lộ trình KPI; quy tắc "Người duyệt phải khác người đề xuất" khiến đề xuất nâng bậc do CEO tạo không ai duyệt được; Cài đặt lộ trình có thể bỏ CEO khỏi danh sách người chấm/duyệt; nhiều câu hiển thị ghi "HR cần...".
   2) Cách giải quyết: CEO được gửi duyệt rồi tự triển khai Sơ đồ lộ trình; CEO tự đề xuất vẫn tự duyệt được (cấp cao nhất), phiếu duyệt tự ghi chú "[CEO tự đề xuất và tự duyệt...]" để kiểm tra lại; không ai (kể cả CEO) được tự nâng bậc cho chính mình; CEO luôn có quyền chấm kỹ năng và duyệt trong Cài đặt lộ trình (ô CEO khóa bật); đổi chữ "HR" thành "CEO" ở các màn lộ trình. Vai trò khác giữ nguyên quy tắc; không đổi cách tính lương, chấm công.

@@ -7,6 +7,7 @@ import { useAuthStore } from '@/store/auth-store'
 import { mockPositions, mockStores } from '@/lib/mock-data'
 import { storeAdapter, shiftAdapter } from '@/lib/adapters'
 import { ShiftTemplateService, type ShiftTemplate, type ShiftTemplateScope } from '@/lib/services/shift-template-service'
+import { findMissingDefaultShiftTemplates } from '@/lib/scheduling/default-shift-templates'
 import { ArrowLeft, Calendar, Clock, Copy, Plus, Power, Shield, Settings, Store, Users2, Zap } from 'lucide-react'
 
 type FormState = {
@@ -121,6 +122,7 @@ export default function ScheduleRuleShiftsPage() {
   }, [selectedTemplateId, templates])
 
   const activeTemplateId = editing?.id || selectedTemplateId || templates[0]?.id || null
+  const missingDefaults = shiftList.length > 0 ? findMissingDefaultShiftTemplates(shiftList) : []
 
   if (!user) return null
 
@@ -167,6 +169,25 @@ export default function ScheduleRuleShiftsPage() {
     setEditing(toFormState(saved))
     setToast('Đã lưu mẫu ca vào CSDL thành công!')
     setRefreshKey(v => v + 1)
+  }
+
+  const handleRestoreDefaults = async () => {
+    try {
+      const res = await fetch('/api/shifts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'restore_default_templates' }),
+      })
+      const json = await res.json().catch(() => null)
+      if (!res.ok || !json?.success) {
+        setToast(json?.error || 'Chưa thêm lại được ca mặc định, vui lòng thử lại.')
+        return
+      }
+      setToast(`Đã thêm lại ${json.added} ca mặc định.`)
+      setRefreshKey(value => value + 1)
+    } catch {
+      setToast('Chưa thêm lại được ca mặc định, vui lòng thử lại.')
+    }
   }
 
   const handleCloneToStore = async (storeId: string) => {
@@ -273,6 +294,20 @@ export default function ScheduleRuleShiftsPage() {
               <h2 className="text-sm font-bold text-gray-800">Danh sách ca</h2>
               <p className="text-xs text-gray-400">{templates.length} mẫu ca hiện có</p>
             </div>
+
+            {missingDefaults.length > 0 && (user.role === 'ceo' || user.role === 'hr_admin') && (
+              <div className="mb-3 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+                <div className="font-semibold">
+                  Đang thiếu {missingDefaults.length} ca mặc định: {missingDefaults.map(t => t.name).join(', ')}
+                </div>
+                <button
+                  onClick={handleRestoreDefaults}
+                  className="mt-2 inline-flex h-9 items-center gap-1.5 rounded-xl bg-amber-600 px-3 font-bold text-white hover:bg-amber-700 cursor-pointer"
+                >
+                  <Plus size={14} /> Thêm lại ca mặc định
+                </button>
+              </div>
+            )}
 
             <div className="space-y-3">
               {templates.map(template => {

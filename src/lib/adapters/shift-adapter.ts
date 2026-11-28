@@ -244,33 +244,44 @@ export const shiftAdapter: ShiftAdapter = {
         if (res.ok) {
           const json = await res.json()
           if (json?.success && Array.isArray(json.shift_templates) && json.shift_templates.length > 0) {
-            const mapped: ShiftTemplate[] = json.shift_templates.map((t: Record<string, unknown>) => ({
-              id: String(t.id || ''),
-              base_shift_id: String(t.id || ''),
-              name: String(t.name || ''),
-              code: String(
-                t.id === 'shift-001' ? 'MORNING' :
-                t.id === 'shift-002' ? 'NOON' :
-                t.id === 'shift-003' ? 'EVENING' :
-                t.id === 'shift-004' ? 'PEAK_NOON' :
-                t.id === 'shift-005' ? 'NIGHT_CLEAN' : 'FLEX'
-              ),
-              start_time: String(t.start || '08:30'),
-              end_time: String(t.end || '12:00'),
-              color: t.id === 'shift-001' ? '#D97706' :
-                     t.id === 'shift-002' ? '#059669' :
-                     t.id === 'shift-003' ? '#DC2626' :
-                     t.id === 'shift-004' ? '#8B5CF6' :
-                     t.id === 'shift-005' ? '#4B5563' : '#2563EB',
-              store_scope: 'global',
-              is_active: true,
-              is_flexible: t.id === 'shift-004',
-              allowed_position_ids: ['pos-001', 'pos-002', 'pos-003', 'pos-bep'],
-              min_headcount: 1,
-              max_headcount: 3,
-              created_at: new Date().toISOString(),
-              updated_at: new Date().toISOString(),
-            }))
+            // Đọc đúng các trường đã lưu trên máy chủ (code, màu, bật/tắt, vị trí, chi nhánh...);
+            // chỉ dùng giá trị mặc định khi máy chủ không có trường đó.
+            const mapped: ShiftTemplate[] = json.shift_templates.map((t: Record<string, unknown>) => {
+              const id = String(t.id || '')
+              const fallbackCode =
+                id === 'shift-001' ? 'MORNING' :
+                id === 'shift-002' ? 'NOON' :
+                id === 'shift-003' ? 'EVENING' :
+                id === 'shift-004' ? 'PEAK_NOON' :
+                id === 'shift-005' ? 'NIGHT_CLEAN' : 'FLEX'
+              const fallbackColor =
+                id === 'shift-001' ? '#D97706' :
+                id === 'shift-002' ? '#059669' :
+                id === 'shift-003' ? '#DC2626' :
+                id === 'shift-004' ? '#8B5CF6' :
+                id === 'shift-005' ? '#4B5563' : '#2563EB'
+              const scope = t.store_scope === 'store_specific' ? 'store_specific' : 'global'
+              return {
+                id,
+                base_shift_id: id,
+                name: String(t.name || ''),
+                code: typeof t.code === 'string' && t.code ? t.code : fallbackCode,
+                start_time: String(t.start || t.start_time || '08:30'),
+                end_time: String(t.end || t.end_time || '12:00'),
+                color: typeof t.color === 'string' && t.color ? t.color : fallbackColor,
+                store_scope: scope,
+                store_id: scope === 'store_specific' && typeof t.store_id === 'string' ? t.store_id : undefined,
+                is_active: t.is_active !== false,
+                is_flexible: typeof t.is_flexible === 'boolean' ? t.is_flexible : id === 'shift-004',
+                allowed_position_ids: Array.isArray(t.allowed_position_ids)
+                  ? (t.allowed_position_ids as unknown[]).map(String)
+                  : ['pos-001', 'pos-002', 'pos-bep'],
+                min_headcount: t.min_headcount !== undefined ? Number(t.min_headcount) : 1,
+                max_headcount: t.max_headcount !== undefined ? Number(t.max_headcount) : 3,
+                created_at: new Date().toISOString(),
+                updated_at: new Date().toISOString(),
+              }
+            })
             return mapped
           }
         }
@@ -363,9 +374,17 @@ export const shiftAdapter: ShiftAdapter = {
             shift_template: {
               id: fullTemplate.id,
               name: fullTemplate.name,
+              code: fullTemplate.code,
               start: fullTemplate.start_time,
               end: fullTemplate.end_time,
-              hours: 5.5,
+              color: fullTemplate.color,
+              store_scope: fullTemplate.store_scope,
+              store_id: fullTemplate.store_id,
+              is_active: fullTemplate.is_active,
+              is_flexible: fullTemplate.is_flexible,
+              allowed_position_ids: fullTemplate.allowed_position_ids,
+              min_headcount: fullTemplate.min_headcount,
+              max_headcount: fullTemplate.max_headcount,
             },
           }),
         }).catch(err => console.warn('[ShiftAdapter] API sync error:', err))
