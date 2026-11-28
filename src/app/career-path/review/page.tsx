@@ -146,7 +146,7 @@ export default function CareerReviewPage() {
 
           {data && !data.configured && (
             <div className="rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm text-orange-800">
-              Chưa cài đặt lộ trình. CEO/HR cần nhập và lưu Cài đặt lộ trình thì mới đề xuất nâng bậc được.
+              Chưa cài đặt lộ trình. CEO cần nhập và lưu Cài đặt lộ trình thì mới đề xuất nâng bậc được.
             </div>
           )}
           {overdue > 0 && (

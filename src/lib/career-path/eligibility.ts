@@ -79,7 +79,7 @@ export function evaluateNextGrade(settings: CareerPathSettings, input: Eligibili
     return {
       current: input.grade,
       next,
-      checks: [{ key: 'setup', label: 'Chưa cài đặt lộ trình', ok: false, detail: 'CEO/HR cần nhập và lưu cài đặt lộ trình trước khi hệ thống xét bậc' }],
+      checks: [{ key: 'setup', label: 'Chưa cài đặt lộ trình', ok: false, detail: 'CEO cần nhập và lưu cài đặt lộ trình trước khi hệ thống xét bậc' }],
       ready: false,
     }
   }

@@ -868,6 +868,7 @@ export function validateCareerMap(
 export function canEditCareerMapStructure(role?: string, status?: string, isMobile?: boolean): boolean {
   if (isMobile) return false
   if (status !== 'draft' && status !== 'returned') return false
-  if (role !== 'hr_admin') return false
+  // CEO làm luôn việc của HR (doanh nghiệp không có HR riêng).
+  if (role !== 'hr_admin' && role !== 'ceo') return false
   return true
 }

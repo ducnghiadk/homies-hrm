@@ -71,7 +71,8 @@ export function KPICareerMapDeploymentPreview({
     stores,
   })
 
-  const isHr = currentActor.role === 'hr_admin'
+  // CEO làm luôn việc soạn sơ đồ (không có HR riêng)
+  const isHr = currentActor.role === 'hr_admin' || currentActor.role === 'ceo'
   const isCeo = currentActor.role === 'ceo'
 
   const handleSubmitForApproval = () => {
@@ -81,7 +82,7 @@ export function KPICareerMapDeploymentPreview({
         masterPositions: positions,
       })
       onUpdateMap(res)
-      toast.success('Đã gửi sơ đồ lộ trình đến CEO phê duyệt thành công!')
+      toast.success(isCeo ? 'Sơ đồ đã qua kiểm tra. Chọn ngày hiệu lực rồi bấm Duyệt & Triển khai.' : 'Đã gửi sơ đồ lộ trình đến CEO phê duyệt thành công!')
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : 'Lỗi gửi duyệt.')
     }
@@ -103,14 +104,14 @@ export function KPICareerMapDeploymentPreview({
 
   const handleReturn = () => {
     if (!returnReason.trim()) {
-      toast.error('Vui lòng nhập lý do trả lại để HR Admin chỉnh sửa.')
+      toast.error('Vui lòng nhập lý do trả lại để người soạn sơ đồ chỉnh sửa.')
       return
     }
     try {
       const res = returnCareerMapDraft(map, currentActor, returnReason.trim())
       onUpdateMap(res)
       setShowReturnModal(false)
-      toast.info('Đã trả lại sơ đồ cho HR Admin cập nhật.')
+      toast.info('Đã trả lại sơ đồ về bản nháp để chỉnh sửa.')
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : 'Lỗi trả lại.')
     }
@@ -156,7 +157,7 @@ export function KPICareerMapDeploymentPreview({
                   ? 'Đang chờ CEO duyệt'
                   : map.status === 'returned'
                   ? 'CEO đã trả lại'
-                  : 'Bản nháp HR'}
+                  : 'Bản nháp'}
               </span>
             </div>
             <p className="mt-0.5 text-xs text-gray-500">
@@ -274,7 +275,7 @@ export function KPICareerMapDeploymentPreview({
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#2F6FA8] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#1D3E61] transition-colors shadow-xs"
             >
               <Send className="h-4 w-4" />
-              Gửi CEO phê duyệt sơ đồ
+              {isCeo ? 'Kiểm tra & chuyển sang bước duyệt' : 'Gửi CEO phê duyệt sơ đồ'}
             </button>
           )}
 
@@ -318,9 +319,9 @@ export function KPICareerMapDeploymentPreview({
       {showReturnModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl space-y-4">
-            <h4 className="text-sm font-bold text-[#001D3D]">Lý do trả lại sơ đồ cho HR</h4>
+            <h4 className="text-sm font-bold text-[#001D3D]">Lý do trả lại sơ đồ</h4>
             <p className="text-xs text-gray-500">
-              Nhập rõ nội dung cần bổ sung hoặc điều chỉnh để HR hoàn thiện lại bản nháp:
+              Nhập rõ nội dung cần bổ sung hoặc điều chỉnh để hoàn thiện lại bản nháp:
             </p>
             <textarea
               rows={3}

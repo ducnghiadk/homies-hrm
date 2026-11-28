@@ -110,7 +110,7 @@ export default function CareerPathSettingsPage() {
             <div>
               <Link href="/settings" className="text-xs font-semibold text-[#2F6FA8]">← Trung tâm cài đặt</Link>
               <h1 className="mt-1 text-xl font-bold text-[#001D3D]">Lộ trình thăng tiến</h1>
-              <p className="text-sm text-gray-500">T0 → G1 → G2 → G3 → G4. Mọi con số do CEO/HR nhập ở đây.</p>
+              <p className="text-sm text-gray-500">T0 → G1 → G2 → G3 → G4. Mọi con số do CEO nhập ở đây.</p>
             </div>
             {saved?.configured && (
               <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">

@@ -97,7 +97,7 @@ export default function CareerPlacementPage() {
             <div>
               <h1 className="text-xl font-bold text-[#001D3D]">Xếp bậc ban đầu</h1>
               <p className="text-sm text-gray-500">
-                HR xếp bậc theo tay nghề thực tế của từng người, sau đó xác nhận lại bằng bài đánh giá đầu vào.
+                CEO xếp bậc theo tay nghề thực tế của từng người, sau đó xác nhận lại bằng bài đánh giá đầu vào.
                 Bước này chưa thay đổi lương.
               </p>
             </div>
