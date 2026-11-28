@@ -14,12 +14,12 @@ import CareerKpiPanel from '@/components/career-path-v7/CareerKpiPanel'
 import { applyPlaybookV7Suggestion } from '@/lib/career-path/settings-suggestion'
 
 type Tab = 'grades' | 'approval' | 'skills' | 'kpi' | 'rules'
-const TABS: { id: Tab; label: string }[] = [
-  { id: 'grades', label: 'Bậc & lương' },
-  { id: 'approval', label: 'Đánh giá & duyệt' },
-  { id: 'skills', label: 'Kỹ năng' },
-  { id: 'kpi', label: 'KPI & vận hành' },
-  { id: 'rules', label: 'Quy tắc tính' },
+const TABS: { id: Tab; label: string; hint: string }[] = [
+  { id: 'grades', label: '1. Bậc & lương', hint: 'Mỗi bậc cần làm bao lâu, giỏi kỹ năng tới đâu và được cộng bao nhiêu lương.' },
+  { id: 'approval', label: '2. Đánh giá & duyệt', hint: 'Ai được chấm kỹ năng, ai được duyệt lên bậc, và phải trả lời trong bao lâu.' },
+  { id: 'skills', label: '3. Kỹ năng', hint: 'Danh sách kỹ năng của Thu ngân, Pha chế để quản lý chấm điểm 0–3. Thường giữ nguyên.' },
+  { id: 'kpi', label: '4. KPI & vận hành', hint: 'Đi trễ, vắng ca, lỗi bao nhiêu thì chưa cho lên bậc; nhắc người duyệt khi trễ hạn.' },
+  { id: 'rules', label: '5. Quy tắc tính', hint: 'Các quy tắc nhỏ: tính giờ từ đâu, ngày nghỉ khi đếm hạn, lý do đề xuất. Thường để mặc định.' },
 ]
 const ADMIN = ['ceo', 'hr_admin']
 
@@ -110,7 +110,7 @@ export default function CareerPathSettingsPage() {
             <div>
               <Link href="/settings" className="text-xs font-semibold text-[#2F6FA8]">← Trung tâm cài đặt</Link>
               <h1 className="mt-1 text-xl font-bold text-[#001D3D]">Lộ trình thăng tiến</h1>
-              <p className="text-sm text-gray-500">T0 → G1 → G2 → G3 → G4. Mọi con số do CEO nhập ở đây.</p>
+              <p className="text-sm text-gray-500">T0 → G1 → G2 → G3 → G4. Làm lần lượt các tab từ 1 đến 5 rồi bấm Lưu. Mọi con số do CEO nhập.</p>
             </div>
             {saved?.configured && (
               <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
@@ -151,6 +151,7 @@ export default function CareerPathSettingsPage() {
               </button>
             ))}
           </div>
+          <p className="-mt-2 px-1 text-sm text-gray-600">{TABS.find((t) => t.id === tab)?.hint}</p>
 
           {loadError && (
             <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
