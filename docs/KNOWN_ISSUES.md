@@ -1,5 +1,10 @@
 # Known Issues - Các lỗi đã biết
 
+- Đã fix 2026-11-28 (Cài đặt lộ trình thăng tiến — tab "Bậc & lương" khó hiểu):
+  1) Nguyên nhân: mỗi bậc là một thẻ riêng với nhiều ô số không có đơn vị, ví dụ hay giải thích; mức kỹ năng ẩn trong ô thu gọn với chữ khó hiểu (vị trí chính/thứ hai/hỗ trợ/nâng cao); không biết còn thiếu ô nào, tiền cộng là cộng dồn hay không.
+  2) Cách giải quyết: chia tab thành 3 bước dạng bảng (Làm bao lâu → Kỹ năng cần đạt có chú thích Mức 0–3 → Được cộng bao nhiêu, tự tính tổng cộng dồn), thanh tiến độ "Đã điền X/Y mục" kèm danh sách ô còn trống, phần tóm tắt từng bậc bằng một câu; đánh số và thêm câu giải thích cho 5 tab. Không đổi dữ liệu lưu, cách xét bậc hay cách tính lương.
+  3) File liên quan: `src/components/career-path-v7/CareerGradesPanel.tsx`, `src/lib/career-path/grades-overview.ts`, `src/lib/career-path/grades-overview.test.ts`, `src/app/settings/career-path/page.tsx`.
+
 - Đã fix 2026-11-28 (CEO làm luôn phần việc HR — quán không có HR riêng):
   1) Nguyên nhân: một số bước chỉ cho vai trò HR: gửi duyệt và sửa cấu trúc Sơ đồ lộ trình KPI; quy tắc "Người duyệt phải khác người đề xuất" khiến đề xuất nâng bậc do CEO tạo không ai duyệt được; Cài đặt lộ trình có thể bỏ CEO khỏi danh sách người chấm/duyệt; nhiều câu hiển thị ghi "HR cần...".
   2) Cách giải quyết: CEO được gửi duyệt rồi tự triển khai Sơ đồ lộ trình; CEO tự đề xuất vẫn tự duyệt được (cấp cao nhất), phiếu duyệt tự ghi chú "[CEO tự đề xuất và tự duyệt...]" để kiểm tra lại; không ai (kể cả CEO) được tự nâng bậc cho chính mình; CEO luôn có quyền chấm kỹ năng và duyệt trong Cài đặt lộ trình (ô CEO khóa bật); đổi chữ "HR" thành "CEO" ở các màn lộ trình. Vai trò khác giữ nguyên quy tắc; không đổi cách tính lương, chấm công.
