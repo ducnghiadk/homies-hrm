@@ -1,5 +1,10 @@
 # Known Issues - Các lỗi đã biết
 
+- Đã fix 2026-11-28 (Mẫu ca làm việc chỉ còn hiện 1 ca):
+  1) Nguyên nhân: khi máy chủ chưa lưu mẫu ca nào, `/api/shifts` trả danh sách ca mặc định; nhưng lần bấm "Lưu ca" đầu tiên tạo danh sách mới chỉ chứa đúng ca vừa lưu, nên các ca Trưa, Tối, Cao điểm trưa biến mất. Ngoài ra trang đọc mẫu ca bỏ qua màu, mã, bật/tắt, vị trí, chi nhánh đã lưu (luôn hiện giá trị mặc định), và nút lưu gửi số giờ cố định 5,5 giờ.
+  2) Cách giải quyết: lần lưu đầu giữ lại 4 ca mặc định (`ensureShiftTemplatesSeeded`); trang Mẫu ca hiện nút "Thêm lại ca mặc định" khi thiếu (CEO/HR, hành động `restore_default_templates`); đọc đúng các trường đã lưu; số giờ ca tính từ giờ bắt đầu/kết thúc. Không đổi cách tính lương, chấm công.
+  3) File liên quan: `src/lib/scheduling/default-shift-templates.ts` (có test), `src/app/api/shifts/route.ts`, `src/lib/adapters/shift-adapter.ts`, `src/app/settings/schedule-rules/shifts/page.tsx`.
+
 - Đã fix 2026-11-28 (Cài đặt lộ trình thăng tiến — tab "Bậc & lương" khó hiểu):
   1) Nguyên nhân: mỗi bậc là một thẻ riêng với nhiều ô số không có đơn vị, ví dụ hay giải thích; mức kỹ năng ẩn trong ô thu gọn với chữ khó hiểu (vị trí chính/thứ hai/hỗ trợ/nâng cao); không biết còn thiếu ô nào, tiền cộng là cộng dồn hay không.
   2) Cách giải quyết: chia tab thành 3 bước dạng bảng (Làm bao lâu → Kỹ năng cần đạt có chú thích Mức 0–3 → Được cộng bao nhiêu, tự tính tổng cộng dồn), thanh tiến độ "Đã điền X/Y mục" kèm danh sách ô còn trống, phần tóm tắt từng bậc bằng một câu; đánh số và thêm câu giải thích cho 5 tab. Không đổi dữ liệu lưu, cách xét bậc hay cách tính lương.

@@ -3,7 +3,6 @@ import { getActiveUser, isScheduleManagerRole } from '@/lib/server/auth-helper'
 import {
   getServerDb,
   saveServerDb,
-  STANDARD_FNB_SHIFTS,
   isFakeSeedShift,
   getShiftSlotDedupeKey,
   mergeShiftRecords,
@@ -14,6 +13,12 @@ import {
   type ServerShiftRegistration,
 } from '@/lib/server/db'
 import { isIposModuleEnabled } from '@/lib/server/data-mode'
+import {
+  cloneDefaultShiftTemplates,
+  computeShiftHours,
+  ensureShiftTemplatesSeeded,
+  findMissingDefaultShiftTemplates,
+} from '@/lib/scheduling/default-shift-templates'
 import { fetchIposWorkSchedule, type MappedIposSchedule } from '@/lib/services/ipos/ipos-cloud-client'
 
 type CompatibilityShiftItem = (ServerShiftRegistration | MappedIposSchedule) & {
@@ -179,16 +184,10 @@ export async function GET(req: NextRequest) {
       }
     }
 
+    // Máy chủ chưa lưu mẫu ca nào thì trả danh sách ca mặc định (giống lúc lưu lần đầu).
     const shiftTemplates = (db.shift_templates && db.shift_templates.length > 0)
       ? db.shift_templates
-      : Object.values(STANDARD_FNB_SHIFTS).map(s => ({
-          id: s.id,
-          name: s.name,
-          start: s.start,
-          end: s.end,
-          hours: s.hours,
-          is_active: true,
-        }))
+      : cloneDefaultShiftTemplates()
 
     return NextResponse.json({
       success: true,
@@ -233,10 +232,20 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: true, message: 'Đã xóa mẫu ca khỏi máy chủ' })
     }
 
+    // 0b. Thêm lại các ca mặc định còn thiếu (Sáng, Trưa, Tối, Cao điểm trưa)
+    if (body.action === 'restore_default_templates') {
+      const current = ensureShiftTemplatesSeeded(db.shift_templates)
+      const missing = findMissingDefaultShiftTemplates(current)
+      db.shift_templates = [...current, ...missing]
+      await saveServerDb(db)
+      return NextResponse.json({ success: true, added: missing.length, shift_templates: db.shift_templates })
+    }
+
     // 1. Cập nhật hoặc thêm mới mẫu ca (shift_template)
     if (body.type === 'template' || body.shift_template) {
       const template = body.shift_template || body
-      if (!db.shift_templates) db.shift_templates = []
+      // Lần lưu đầu tiên: giữ lại các ca mặc định, tránh danh sách chỉ còn 1 ca vừa lưu
+      db.shift_templates = ensureShiftTemplatesSeeded(db.shift_templates)
       const idx = db.shift_templates.findIndex((t) => t.id === template.id || t.name === template.name)
       const normalizedTemplate = {
         id: template.id || `shift-${Date.now()}`,
@@ -244,7 +253,7 @@ export async function POST(req: NextRequest) {
         code: template.code || (template.name?.toLowerCase().includes('sáng') ? 'MORNING' : template.name?.toLowerCase().includes('chiều') || template.name?.toLowerCase().includes('trưa') ? 'NOON' : template.name?.toLowerCase().includes('tối') ? 'EVENING' : 'FLEX'),
         start: template.start || template.start_time || '08:30',
         end: template.end || template.end_time || '12:00',
-        hours: Number(template.hours || 3.5),
+        hours: computeShiftHours(template.start || template.start_time || '08:30', template.end || template.end_time || '12:00'),
         color: template.color || '#2F6FA8',
         store_scope: template.store_scope || 'global',
         store_id: template.store_id,
