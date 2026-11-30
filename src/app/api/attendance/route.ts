@@ -29,7 +29,9 @@ import {
   minutesToHours,
   normalizeOperationSettings,
 } from '@/lib/attendance/operation-settings'
-import { resolveShiftForCheckin, verifyStorePresence } from '@/lib/server/attendance-schedule'
+import { resolveShiftForCheckin } from '@/lib/server/attendance-schedule'
+import { runCheckinGuard, manualEvidence } from '@/lib/server/checkin-guard'
+import { getStoreSecurityConfig, type CheckinDirection, type CheckinEvidence } from '@/lib/attendance/checkin-layers'
 import { extractClientIp } from '@/lib/attendance/checkin-method'
 
 /**
@@ -395,13 +397,43 @@ export async function POST(req: NextRequest) {
       }
     }
     const canOverride = isOperator && !isSelfAction
-    const requirePresence = (storeId: string | undefined) => {
-      if (!isSelfAction) return null
+    // Kiểm tra có mặt tại quán theo cài đặt chi nhánh (chế độ cũ hoặc nhiều lớp).
+    // Quản lý ghi công hộ ở chi nhánh nhiều lớp phải ghi lý do; chi nhánh chế độ cũ giữ như trước.
+    const requirePresence = async (
+      storeId: string | undefined,
+      direction: CheckinDirection
+    ): Promise<{ response: NextResponse | null; evidence?: CheckinEvidence }> => {
       const store = db.stores.find((s) => s.id === storeId)
-      if (!store) return NextResponse.json({ success: false, error: 'Không xác định được cơ sở để chấm công.' }, { status: 400 })
-      const check = verifyStorePresence(store, body.qr_code, body.latitude ?? body.check_out_lat ?? body.check_in_lat, body.longitude ?? body.check_out_lng ?? body.check_in_lng, Date.now(), extractClientIp((n) => req.headers.get(n)))
-      if (!check.ok) return NextResponse.json({ success: false, error: check.error }, { status: 400 })
-      return null
+      if (!isSelfAction) {
+        if (store && getStoreSecurityConfig(store).security_mode === 'multi_layer') {
+          const reason = typeof rawBody?.manual_reason === 'string' ? rawBody.manual_reason.trim() : ''
+          if (reason.length < 5) {
+            return {
+              response: NextResponse.json(
+                { success: false, error: 'Ghi công hộ nhân viên cần nhập lý do (ít nhất 5 ký tự).', code: 'MANUAL_REASON_REQUIRED' },
+                { status: 400 }
+              ),
+            }
+          }
+          return { response: null, evidence: manualEvidence(gate.user.userId, reason.slice(0, 300)) }
+        }
+        return { response: null }
+      }
+      if (!store) return { response: NextResponse.json({ success: false, error: 'Không xác định được cơ sở để chấm công.' }, { status: 400 }) }
+      const guard = await runCheckinGuard({
+        db,
+        store,
+        employee: db.employees.find((e) => e.id === body.employee_id),
+        employeeId: body.employee_id,
+        direction,
+        body,
+        clientIp: extractClientIp((n) => req.headers.get(n)),
+      })
+      if (!guard.ok) {
+        if (guard.saveNeeded) await saveServerDb(db)
+        return { response: NextResponse.json({ success: false, error: guard.error, code: guard.code }, { status: guard.status }) }
+      }
+      return { response: null, evidence: guard.evidence }
     }
 
     // 1. Xử lý ghi nhận Tan ca / Check-out
@@ -437,8 +469,9 @@ export async function POST(req: NextRequest) {
         })
       }
 
-      const presenceError = requirePresence(existingIdx >= 0 ? db.attendance[existingIdx].store_id : body.store_id || emp?.store_id)
-      if (presenceError) return presenceError
+      const presence = await requirePresence(existingIdx >= 0 ? db.attendance[existingIdx].store_id : body.store_id || emp?.store_id, 'out')
+      if (presence.response) return presence.response
+      const manualFields = presence.evidence?.method === 'manual' ? { manual_by: gate.user.userId, manual_reason: presence.evidence.manual_reason || undefined } : {}
 
       if (existingIdx >= 0) {
         const record = db.attendance[existingIdx]
@@ -468,6 +501,8 @@ export async function POST(req: NextRequest) {
           is_early: isEarly,
           early_minutes: earlyMinutes,
           total_hours: finalHours,
+          ...(presence.evidence ? { check_out_evidence: presence.evidence } : {}),
+          ...manualFields,
         }
         await saveServerDb(db)
 
@@ -505,6 +540,8 @@ export async function POST(req: NextRequest) {
         total_hours: calculatedHours,
         qr_code: body.qr_code,
         date: targetDate,
+        ...(presence.evidence ? { check_out_evidence: presence.evidence } : {}),
+        ...manualFields,
       }
 
       db.attendance.unshift(checkOutLog)
@@ -524,9 +561,6 @@ export async function POST(req: NextRequest) {
     }
     const emp = db.employees.find((e) => e.id === empId)
     const storeId = body.store_id || emp?.store_id || 'store-001'
-    const presenceError = requirePresence(storeId)
-    if (presenceError) return presenceError
-
     const checkInTime = body.check_in_time || clock.iso
     const checkInDate = new Date(checkInTime)
     const inClock = getVnClock(checkInDate)
@@ -550,6 +584,10 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       )
     }
+
+    // 2a'. Kiểm tra có mặt tại quán (sau khi chống bấm đúp để không lưu ảnh thừa)
+    const presence = await requirePresence(storeId, 'in')
+    if (presence.response) return presence.response
 
     // 2b. Tìm ca theo LỊCH ĐÃ CHỐT (lịch rảnh chỉ là dự phòng) và giờ Việt Nam
     let targetShiftId: string | undefined = canOverride ? body.shift_id : undefined
@@ -605,6 +643,8 @@ export async function POST(req: NextRequest) {
       off_schedule: offSchedule,
       // Quản lý chấm công thay cho nhân viên ngoài lịch = ca ngoài lịch đã được quản lý duyệt.
       off_schedule_approved_by: offSchedule && canOverride ? gate.user.userId : undefined,
+      ...(presence.evidence ? { check_in_evidence: presence.evidence } : {}),
+      ...(presence.evidence?.method === 'manual' ? { manual_by: gate.user.userId, manual_reason: presence.evidence.manual_reason || undefined } : {}),
     }
 
     db.attendance.unshift(newLog)

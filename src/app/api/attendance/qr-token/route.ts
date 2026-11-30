@@ -3,8 +3,9 @@ import { requireAuth, OPERATOR_ROLES, canAccessStore } from '@/lib/server/auth-h
 import { signQrPayload } from '@/lib/security/token-signer'
 import crypto from 'crypto'
 import { getServerDb } from '@/lib/server/db'
+import { getStoreSecurityConfig, QR_EXPIRY_SECONDS, QR_REFRESH_SECONDS } from '@/lib/attendance/checkin-layers'
 
-// Sinh mã QR động cho POS / Kiosk quầy bar với thời hạn 60 giây
+// Sinh mã QR động cho Kiosk quầy bar. Chế độ cũ: hết hạn 60 giây; chế độ nhiều lớp: hết hạn 20 giây, đổi mỗi 10 giây.
 export async function GET(req: NextRequest) {
   const gate = await requireAuth(req, OPERATOR_ROLES)
   if (!gate.ok) return gate.response
@@ -30,6 +31,7 @@ export async function GET(req: NextRequest) {
     const rawData = `${storeId}:${timestamp}:${nonce}`
     const signature = signQrPayload(rawData)
     const token = `HOMIES_DYN_${Buffer.from(rawData).toString('base64url')}_${signature}`
+    const mode = getStoreSecurityConfig(store).security_mode
 
     return NextResponse.json({
       success: true,
@@ -37,8 +39,9 @@ export async function GET(req: NextRequest) {
       store_name: store.name,
       token,
       generated_at: timestamp,
-      expires_in_seconds: 60,
-      refresh_interval_seconds: 30,
+      security_mode: mode,
+      expires_in_seconds: QR_EXPIRY_SECONDS[mode],
+      refresh_interval_seconds: QR_REFRESH_SECONDS[mode],
     })
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : 'Lỗi tạo mã QR động'

@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getServerDb, saveServerDb, ServerAttendanceLog } from '@/lib/server/db'
-import { verifyStorePresence } from '@/lib/server/attendance-schedule'
 import { extractClientIp, getStoreCheckinConfig, isIpAllowed } from '@/lib/attendance/checkin-method'
+import { getStoreSecurityConfig, QR_EXPIRY_SECONDS } from '@/lib/attendance/checkin-layers'
+import { createDeviceChallenge, manualEvidence, runCheckinGuard } from '@/lib/server/checkin-guard'
+import type { CheckinEvidence } from '@/lib/attendance/checkin-layers'
 import { getActiveUser } from '@/lib/server/auth-helper'
 import { getVnClock, parseHhmmToMinutes } from '@/lib/time/vn-time'
 
@@ -21,6 +23,8 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ success: false, error: 'Không tìm thấy chi nhánh.' }, { status: 404 })
   }
   const config = getStoreCheckinConfig(store)
+  const security = getStoreSecurityConfig(store)
+  const me = db.employees.find((e) => e.id === auth.userId)
   const onShopWifi = config.checkin_method !== 'qr' && isIpAllowed(extractClientIp((n) => req.headers.get(n)), config.wifi_public_ips)
   return NextResponse.json({
     success: true,
@@ -29,6 +33,12 @@ export async function GET(req: NextRequest) {
       require_gps: config.require_gps,
       wifi_configured: config.wifi_public_ips.length > 0,
       on_shop_wifi: onShopWifi,
+      security_mode: security.security_mode,
+      layers: security.layers,
+      gps_min_accuracy_m: security.gps_min_accuracy_m,
+      qr_expiry_seconds: QR_EXPIRY_SECONDS[security.security_mode],
+      selfie_consent: Boolean(me?.selfie_consent_at),
+      device_challenge: security.security_mode === 'multi_layer' ? createDeviceChallenge(auth.userId) : null,
     },
   })
 }
@@ -80,29 +90,13 @@ export async function POST(req: NextRequest) {
     const employee = db.employees.find((e) => e.id === effectiveEmployeeId)
     const employeeName = employee?.full_name || 'Nhân viên Homies'
 
-    // 3. Có mặt tại quán theo cách chấm công của chi nhánh: Wi-Fi quán hoặc mã QR, kèm GPS nếu bật
-    const presence = verifyStorePresence(store, qr_code, latitude, longitude, Date.now(), extractClientIp((n) => req.headers.get(n)))
-    if (!presence.ok) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: presence.error,
-          distance_meters: presence.distance,
-          allowed_radius_meters: store.checkin_radius_meters || 100,
-          store_name: store.name,
-        },
-        { status: 400 }
-      )
-    }
-    const distanceMeters = presence.distance ?? 0
-
     const now = new Date()
     // Máy chủ Vercel chạy giờ UTC: ngày và phút trong ngày phải quy về giờ Việt Nam
     const vnNow = getVnClock(now)
     const todayStr = vnNow.date
 
-    // 4b. CHẶN CHECK-IN ĐÚP: chỉ chặn khi còn một lượt vào ca CHƯA tan ca trong 15 phút gần đây.
-    // Ca ngắn đã tan ca rồi thì được vào ca tiếp ngay.
+    // 3. CHẶN CHECK-IN ĐÚP: chỉ chặn khi còn một lượt vào ca CHƯA tan ca trong 15 phút gần đây.
+    // Ca ngắn đã tan ca rồi thì được vào ca tiếp ngay. (Kiểm tra trước để không lưu ảnh thừa.)
     if (db.attendance && Array.isArray(db.attendance)) {
       const recentCheckin = db.attendance.find((a) => {
         if (a.employee_id !== effectiveEmployeeId || a.date !== todayStr || a.check_out_time) return false
@@ -122,6 +116,53 @@ export async function POST(req: NextRequest) {
           { status: 400 }
         )
       }
+    }
+
+    // 4. Kiểm tra có mặt tại quán theo cài đặt chi nhánh (chế độ cũ hoặc nhiều lớp).
+    // Quản lý ghi công hộ ở chi nhánh nhiều lớp: bắt buộc ghi lý do, không kiểm tra các lớp.
+    const isManualForOther = isManager && effectiveEmployeeId !== auth.userId
+    const multiLayer = getStoreSecurityConfig(store).security_mode === 'multi_layer'
+    let distanceMeters = 0
+    let methodLabel: 'wifi' | 'qr' | 'multi_layer' | 'manual' = 'qr'
+    let evidence: CheckinEvidence
+    if (isManualForOther && multiLayer) {
+      const reason = typeof body.manual_reason === 'string' ? body.manual_reason.trim() : ''
+      if (reason.length < 5) {
+        return NextResponse.json(
+          { success: false, error: 'Ghi công hộ nhân viên cần nhập lý do (ít nhất 5 ký tự).', code: 'MANUAL_REASON_REQUIRED' },
+          { status: 400 }
+        )
+      }
+      evidence = manualEvidence(auth.userId, reason.slice(0, 300), now.getTime())
+      methodLabel = 'manual'
+    } else {
+      const guard = await runCheckinGuard({
+        db,
+        store,
+        employee,
+        employeeId: effectiveEmployeeId,
+        direction: 'in',
+        body,
+        clientIp: extractClientIp((n) => req.headers.get(n)),
+        nowMs: now.getTime(),
+      })
+      if (!guard.ok) {
+        if (guard.saveNeeded) await saveServerDb(db)
+        return NextResponse.json(
+          {
+            success: false,
+            error: guard.error,
+            code: guard.code,
+            distance_meters: guard.distance,
+            allowed_radius_meters: store.checkin_radius_meters || 100,
+            store_name: store.name,
+          },
+          { status: guard.status }
+        )
+      }
+      distanceMeters = guard.distance ?? 0
+      methodLabel = guard.method
+      evidence = guard.evidence
     }
 
     // 5. BẮT ĐI TRỄ TỰ ĐỘNG theo giờ ca trong LỊCH CHÍNH THỨC ĐÃ CHỐT (không tin giờ ca do điện thoại gửi lên)
@@ -181,9 +222,15 @@ export async function POST(req: NextRequest) {
       status,
       is_late: isLate,
       late_minutes: lateMinutes,
-      qr_code: presence.method === 'wifi' ? 'WIFI_VALIDATED' : (qr_code || 'QR_VALIDATED'),
+      qr_code:
+        methodLabel === 'wifi' ? 'WIFI_VALIDATED'
+          : methodLabel === 'multi_layer' ? 'MULTI_LAYER_VALIDATED'
+            : methodLabel === 'manual' ? 'MANUAL_ENTRY'
+              : (qr_code || 'QR_VALIDATED'),
       date: todayStr,
       off_schedule: offSchedule,
+      check_in_evidence: evidence,
+      ...(methodLabel === 'manual' ? { manual_by: auth.userId, manual_reason: evidence.manual_reason || undefined } : {}),
     }
 
     db.attendance.push(newLog)
@@ -223,7 +270,7 @@ export async function POST(req: NextRequest) {
         ? `Chấm công ghi nhận đi trễ ${lateMinutes} phút (đã chuyển vào Sổ lỗi KPI)`
         : offSchedule
           ? `Đã chấm công tại ${store.name}, nhưng hôm nay bạn không có ca trong lịch đã chốt. Quản lý sẽ kiểm tra lại.`
-          : presence.method === 'wifi'
+          : methodLabel === 'wifi'
             ? `Chấm công thành công tại ${store.name} qua Wi-Fi quán`
             : `Chấm công thành công tại ${store.name} (cách ${distanceMeters}m)`,
       data: newLog,

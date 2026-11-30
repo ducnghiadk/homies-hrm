@@ -21,6 +21,8 @@ import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { ScheduleService } from '@/lib/services/schedule-service'
 import { AttendanceService } from '@/lib/services/attendance-service'
 import { getVnDateString } from '@/lib/time/vn-time'
+import MultiLayerCheckinFlow, { type MultiLayerExtras } from '@/components/checkin/MultiLayerCheckinFlow'
+import type { LayerToggles } from '@/lib/attendance/checkin-layers'
 
 // Dynamically import Leaflet map (no SSR — uses window)
 const CheckinMap = dynamic(() => import('@/components/checkin/CheckinMap'), {
@@ -202,7 +204,13 @@ function CheckInPageContent() {
     require_gps: boolean
     wifi_configured: boolean
     on_shop_wifi: boolean
+    security_mode?: 'basic' | 'multi_layer'
+    layers?: LayerToggles
+    selfie_consent?: boolean
   } | null>(null)
+  // Chấm công nhiều lớp: đang mở các bước (quét QR, chụp ảnh, mã thiết bị) cho vào ca hay tan ca
+  const [mlDirection, setMlDirection] = useState<'in' | 'out' | null>(null)
+  const accuracyRef = useRef<number | null>(null)
   const watchIdRef = useRef<number | null>(null)
   const gpsTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const prevOnlineRef = useRef(true)
@@ -281,7 +289,10 @@ function CheckInPageContent() {
     return () => clearTimeout(t)
   }, [refreshPresence])
 
-  const needGps = presenceInfo?.require_gps !== false
+  const isMultiLayer = presenceInfo?.security_mode === 'multi_layer' && !!presenceInfo.layers
+  const needGps = isMultiLayer
+    ? Boolean(presenceInfo?.layers?.in.gps || presenceInfo?.layers?.out.gps)
+    : presenceInfo?.require_gps !== false
   const gpsInRange = userPos !== null && distance !== null && store ? distance <= store.checkin_radius_meters : false
   const canCheckin = !!store
 
@@ -310,6 +321,7 @@ function CheckInPageContent() {
         gpsTimeoutRef.current = null
       }
       const { latitude, longitude } = pos.coords
+      accuracyRef.current = Number.isFinite(pos.coords.accuracy) ? Math.round(pos.coords.accuracy) : null
       setUserPos({ lat: latitude, lng: longitude })
 
       if (store) {
@@ -413,7 +425,7 @@ function CheckInPageContent() {
   }
 
   // ─── Check-in: bắt buộc mã QR của quán + GPS trong bán kính, máy chủ kiểm tra lại cả hai ───
-  const submitCheckin = async (qrCode: string) => {
+  const submitCheckin = async (qrCode: string, extras: MultiLayerExtras = {}) => {
     if (!store) {
       showError(storeLoadMessage || 'Chưa có thông tin cửa hàng để check-in.')
       return
@@ -443,13 +455,17 @@ function CheckInPageContent() {
           store_id: store.id,
           latitude: userPos?.lat,
           longitude: userPos?.lng,
-          qr_code: qrCode || undefined,
+          accuracy: accuracyRef.current ?? undefined,
+          qr_code: extras.qr_code || qrCode || undefined,
+          selfie: extras.selfie,
+          device: extras.device,
           shift_id: shift?.id,
         }),
       })
       const json = await res.json().catch(() => null)
       if (!res.ok || !json?.success || !json.data) {
-        showError(`Check-in chưa được ghi nhận. ${json?.error || 'Lỗi kết nối máy chủ.'}`, 5000)
+        if (json?.code === 'SELFIE_CONSENT_REQUIRED') void refreshPresence()
+        showError(`Check-in chưa được ghi nhận. ${json?.error || 'Lỗi kết nối máy chủ.'}`, 6000)
         return
       }
 
@@ -498,12 +514,21 @@ function CheckInPageContent() {
   }
 
   const handleCheckin = async () => {
+    const latest = (await refreshPresence()) || presenceInfo
+    if (latest?.security_mode === 'multi_layer' && latest.layers) {
+      if (needGps && !userPos) {
+        showError('Chưa lấy được vị trí. Vui lòng bật định vị (GPS) cho trình duyệt rồi thử lại.')
+        return
+      }
+      setMlDirection('in')
+      return
+    }
     if (scannedQr) {
       await submitCheckin(scannedQr)
       return
     }
     // Đang dùng Wi-Fi quán thì chấm công luôn, không cần quét mã
-    const info = (await refreshPresence()) || presenceInfo
+    const info = latest
     if (info?.on_shop_wifi) {
       await submitCheckin('')
       return
@@ -528,11 +553,20 @@ function CheckInPageContent() {
 
   // ─── Check-out handler ───
   const handleCheckout = async () => {
+    const latest = (await refreshPresence()) || presenceInfo
+    if (latest?.security_mode === 'multi_layer' && latest.layers) {
+      if (needGps && !userPos) {
+        showError('Chưa lấy được vị trí. Vui lòng bật định vị (GPS) rồi thử lại.')
+        return
+      }
+      setMlDirection('out')
+      return
+    }
     if (scannedQr) {
       await submitCheckout(scannedQr)
       return
     }
-    const info = (await refreshPresence()) || presenceInfo
+    const info = latest
     if (info?.on_shop_wifi) {
       await submitCheckout('')
       return
@@ -545,7 +579,7 @@ function CheckInPageContent() {
   }
 
   // Tan ca cũng phải quét mã của quán và đứng trong bán kính (chống về nhà rồi mới bấm tan ca)
-  const submitCheckout = async (qrCode: string) => {
+  const submitCheckout = async (qrCode: string, extras: MultiLayerExtras = {}) => {
     if (!store) return
     if (!isOnline) {
       showError('Cần có mạng để ghi nhận tan ca.')
@@ -574,7 +608,10 @@ function CheckInPageContent() {
           check_out_lng: userPos?.lng,
           latitude: userPos?.lat,
           longitude: userPos?.lng,
-          qr_code: qrCode || undefined,
+          accuracy: accuracyRef.current ?? undefined,
+          qr_code: extras.qr_code || qrCode || undefined,
+          selfie: extras.selfie,
+          device: extras.device,
           date: todayStr,
           shift_id: shift?.id,
           shift_end_time: shift?.end_time,
@@ -757,8 +794,26 @@ function CheckInPageContent() {
                 )}
               </div>
 
+              {/* Chấm công nhiều lớp: nhắc trước các bước sẽ làm */}
+              {isMultiLayer && presenceInfo?.layers && (
+                <div className="p-2.5 rounded-xl bg-sky-50 border border-sky-100 text-[11px] text-sky-900 space-y-0.5">
+                  <p className="text-xs font-bold">Quán đang chấm công nhiều lớp</p>
+                  <p>
+                    Khi vào ca cần:{' '}
+                    {[
+                      presenceInfo.layers.in.wifi && 'dùng Wi-Fi quán',
+                      presenceInfo.layers.in.gps && 'bật định vị',
+                      presenceInfo.layers.in.qr && 'quét mã QR trên Kiosk',
+                      presenceInfo.layers.in.selfie && 'chụp 1 ảnh',
+                      presenceInfo.layers.in.device && 'dùng điện thoại đã đăng ký',
+                    ].filter(Boolean).join(', ') || 'Không cần bước thêm'}
+                    .
+                  </p>
+                </div>
+              )}
+
               {/* Wi-Fi quán */}
-              {presenceInfo && presenceInfo.checkin_method !== 'qr' && (
+              {presenceInfo && !isMultiLayer && presenceInfo.checkin_method !== 'qr' && (
                 <div className="flex items-center justify-between p-2.5 rounded-xl bg-gray-50 border border-gray-100">
                   <div className="flex items-center gap-2.5">
                     <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${presenceInfo.on_shop_wifi ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>
@@ -1083,6 +1138,23 @@ function CheckInPageContent() {
             </div>
           </div>
         </div>
+      )}
+
+      {mlDirection && store && presenceInfo?.layers && (
+        <MultiLayerCheckinFlow
+          direction={mlDirection}
+          layers={presenceInfo.layers[mlDirection]}
+          consentGiven={Boolean(presenceInfo.selfie_consent)}
+          storeId={store.id}
+          storeName={store.name}
+          onCancel={() => setMlDirection(null)}
+          onDone={(extras) => {
+            const dir = mlDirection
+            setMlDirection(null)
+            if (dir === 'in') void submitCheckin('', extras)
+            else void submitCheckout('', extras)
+          }}
+        />
       )}
 
       {/* ─── Toast notification ─── */}
