@@ -1,5 +1,6 @@
 import type { PitSettings } from '@/lib/payroll/pit'
 import type { OperationSettings } from '@/lib/attendance/operation-settings'
+import type { InvitationSettings } from '@/lib/invitations/invitation-settings'
 import type { CareerPathSettings } from '@/lib/career-path/settings'
 import type { CareerPlacement, CareerGradeHistoryEntry } from '@/lib/career-path/placement'
 import type { SkillAssessmentEntry } from '@/lib/career-path/assessment'
@@ -84,6 +85,8 @@ export interface ServerEmployee {
   id_card_front_url?: string
   id_card_back_url?: string
   health_cert_expiry?: string
+  /** Bán thời gian (lương theo giờ) hay toàn thời gian (lương tháng); lấy từ lời mời khi duyệt. */
+  employee_type?: 'part_time' | 'full_time'
 }
 
 export interface ServerShiftTemplate {
@@ -351,7 +354,34 @@ export interface ServerInvitation {
   store_id: string
   position_id: string
   role: 'employee' | 'shift_leader'
-  status: 'pending' | 'submitted' | 'approved' | 'rejected'
+  /**
+   * pending = đã tạo, chưa gửi email; sent = đã gửi link; submitted = ứng viên đã nộp;
+   * needs_revision = yêu cầu bổ sung; approved / rejected / cancelled = đã xử lý xong.
+   */
+  status: 'pending' | 'sent' | 'submitted' | 'needs_revision' | 'approved' | 'rejected' | 'cancelled'
+  /** Bán thời gian (nhập lương giờ) hay toàn thời gian (nhập lương tháng). Bắt buộc khi tạo lời mời mới. */
+  employee_type?: 'part_time' | 'full_time'
+  kpi_salary?: number
+  is_probationary?: boolean
+  probation_end_date?: string
+  probation_salary_mode?: 'fixed_amount' | 'percent_of_official'
+  probation_salary_value?: number
+  invited_by?: string
+  /** Hạn dùng link (ISO). Trống = không hết hạn. Tính từ lần gửi email gần nhất theo Cài đặt lời mời. */
+  expires_at?: string
+  revision_request_note?: string
+  rejected_at?: string
+  cancelled_at?: string
+  confirmed_employee_id?: string
+  email_subject?: string
+  email_personal_note?: string
+  email_deadline?: string
+  email_support_name?: string
+  email_support_info?: string
+  send_status?: 'not_sent' | 'sent_success' | 'sent_failed'
+  send_attempt_count?: number
+  last_sent_at?: string
+  last_send_error?: string
   // --- 5 TRƯỜNG F&B MỚI BỔ SUNG ---
   uniform_size?: 'S' | 'M' | 'L' | 'XL' | 'XXL'
   shirt_size?: string
@@ -643,6 +673,8 @@ export interface ServerDatabaseSchema {
   attendance: ServerAttendanceLog[]
   requests?: ServerRequest[]
   invitations?: ServerInvitation[]
+  /** Cài đặt lời mời nhân viên: hạn dùng link, quyền mời/duyệt của quản lý. */
+  invitation_settings?: InvitationSettings
   payroll_summaries: ServerPayrollSummary[]
   salary_slips: ServerSalarySlip[]
   contracts?: ServerContract[]

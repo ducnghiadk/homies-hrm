@@ -75,8 +75,12 @@ export function InvitationSuccessView({
                 <p className="font-medium text-gray-900">{form.department_name}</p>
               </div>
               <div className="bg-white rounded-lg p-2.5">
-                <p className="text-gray-500 text-xs">Lương chính thức</p>
-                <p className="font-medium text-gray-900">{Number(form.official_salary || 0).toLocaleString('vi-VN')} đ</p>
+                <p className="text-gray-500 text-xs">{form.employee_type === 'part_time' ? 'Lương theo giờ' : 'Lương tháng'}</p>
+                <p className="font-medium text-gray-900">
+                  {form.employee_type === 'part_time'
+                    ? `${Number(form.hourly_rate || 0).toLocaleString('vi-VN')} đ/giờ`
+                    : `${Number(form.official_salary || 0).toLocaleString('vi-VN')} đ/tháng`}
+                </p>
               </div>
               <div className="bg-white rounded-lg p-2.5">
                 <p className="text-gray-500 text-xs">Thử việc</p>

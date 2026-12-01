@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { requireAuth, MANAGER_ROLES, canAccessStore } from '@/lib/server/auth-helper'
+import { requireAuth, MANAGER_ROLES } from '@/lib/server/auth-helper'
+import { checkInvitationPermission } from '@/lib/server/invitation-access'
 import { getServerDb, saveServerDb, ServerEmployee } from '@/lib/server/db'
 
 export async function POST(
@@ -35,12 +36,8 @@ export async function POST(
       )
     }
 
-    if (!canAccessStore(gate.user, inv.store_id)) {
-      return NextResponse.json(
-        { success: false, error: 'Bạn không có quyền duyệt lời mời của chi nhánh này' },
-        { status: 403 }
-      )
-    }
+    const denied = checkInvitationPermission(gate.user, 'approve', db, inv.store_id)
+    if (denied) return denied
 
     if (inv.status !== 'submitted') {
       return NextResponse.json(
@@ -111,6 +108,7 @@ export async function POST(
       id_card_front_url: inv.id_card_front_url,
       id_card_back_url: inv.id_card_back_url,
       health_cert_expiry: inv.health_cert_expiry,
+      employee_type: inv.employee_type,
     }
 
     // Thêm vào danh sách nhân sự chính thức
@@ -119,6 +117,7 @@ export async function POST(
     // Cập nhật trạng thái lời mời sang approved
     inv.status = 'approved'
     inv.approved_at = new Date().toISOString()
+    inv.confirmed_employee_id = newEmpId
     db.invitations[invIndex] = inv
 
     await saveServerDb(db)

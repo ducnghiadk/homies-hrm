@@ -4,16 +4,36 @@ import { mockPositions, mockStores } from '@/lib/mock-data'
 import { getSmtpEmailConfig, validateSmtpEmailConfig } from './email-config'
 
 export interface SendInvitationEmailInput {
+  /** Mã link bí mật của lời mời trên máy chủ; link trong email chỉ dùng mã này. */
+  token: string
   invitation: Pick<
     EmployeeInvitation,
     'id' | 'full_name' | 'email' | 'store_id' | 'position_id' | 'email_subject' | 'email_personal_note' | 'email_deadline' | 'email_support_name' | 'email_support_info' | 'hire_date' | 'department_name' | 'employee_type' | 'job_level' | 'official_salary' | 'kpi_salary' | 'is_probationary' | 'probation_end_date' | 'probation_salary_value'
   >
 }
 
-function buildInvitationEmailHtml(invitation: SendInvitationEmailInput['invitation'], appBaseUrl: string) {
+function buildFormUrl(appBaseUrl: string, token: string) {
+  return `${appBaseUrl.replace(/\/$/, '')}/employees/invitations/form?token=${encodeURIComponent(token)}`
+}
+
+function formatSalaryLine(invitation: SendInvitationEmailInput['invitation'] & { hourly_rate?: number }) {
+  if (invitation.employee_type === 'part_time') {
+    return `Lương theo giờ: ${(invitation.hourly_rate || 0).toLocaleString('vi-VN')} đ/giờ`
+  }
+  return `Lương tháng: ${(invitation.official_salary || 0).toLocaleString('vi-VN')} đ`
+}
+
+function formatEmployeeType(type?: string) {
+  if (type === 'part_time') return 'Bán thời gian (Part-time)'
+  if (type === 'full_time') return 'Toàn thời gian (Full-time)'
+  return 'Chưa thiết lập'
+}
+
+function buildInvitationEmailHtml(invitation: SendInvitationEmailInput['invitation'] & { hourly_rate?: number }, appBaseUrl: string, token: string, expiresAt?: string) {
   const storeLabel = mockStores.find((store) => store.id === invitation.store_id)?.name.replace('Homies Milk Tea - ', '') || invitation.store_id
   const positionLabel = mockPositions.find((position) => position.id === invitation.position_id)?.name || invitation.position_id
-  const shareUrl = `${appBaseUrl.replace(/\/$/, '')}/employees/invitations/form?id=${invitation.id}`
+  const shareUrl = buildFormUrl(appBaseUrl, token)
+  const expiryLine = expiresAt ? `<div><strong>Link dùng được đến:</strong> ${new Date(expiresAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}</div>` : ''
 
   return `
     <div style="font-family: Arial, sans-serif; background:#f8fafc; padding:24px; color:#1f2937;">
@@ -30,11 +50,12 @@ function buildInvitationEmailHtml(invitation: SendInvitationEmailInput['invitati
             <div><strong>Chi nhánh dự kiến:</strong> ${storeLabel}</div>
             <div><strong>Bộ phận:</strong> ${invitation.department_name || 'Chưa thiết lập'}</div>
             <div><strong>Ngày gia nhập:</strong> ${invitation.hire_date || 'Chưa thiết lập'}</div>
-            <div><strong>Loại nhân viên:</strong> ${invitation.employee_type || 'Chưa thiết lập'} · ${invitation.job_level || 'Chưa thiết lập'}</div>
-            <div><strong>Lương chính thức:</strong> ${(invitation.official_salary || 0).toLocaleString('vi-VN')} đ</div>
+            <div><strong>Hình thức:</strong> ${formatEmployeeType(invitation.employee_type)}</div>
+            <div><strong>${formatSalaryLine(invitation).split(': ')[0]}:</strong> ${formatSalaryLine(invitation).split(': ')[1]}</div>
             <div><strong>Lương KPI:</strong> ${(invitation.kpi_salary || 0).toLocaleString('vi-VN')} đ</div>
             <div><strong>Thử việc:</strong> ${invitation.is_probationary ? `Có, đến ${invitation.probation_end_date || 'chưa thiết lập'} · ${(invitation.probation_salary_value || 0).toLocaleString('vi-VN')} đ` : 'Không áp dụng'}</div>
             <div><strong>Hạn hoàn tất hồ sơ:</strong> ${invitation.email_deadline || 'Chưa thiết lập'}</div>
+            ${expiryLine}
           </div>
           <p>Vui lòng hoàn tất thông tin nhận việc theo liên kết bên dưới để bộ phận nhân sự tiếp tục xác nhận hồ sơ của bạn.</p>
           <div style="text-align:center; margin:24px 0;">
@@ -52,7 +73,7 @@ function buildInvitationEmailHtml(invitation: SendInvitationEmailInput['invitati
   `
 }
 
-export async function sendInvitationEmail(input: SendInvitationEmailInput) {
+export async function sendInvitationEmail(input: SendInvitationEmailInput & { invitation: { hourly_rate?: number }; expiresAt?: string }) {
   const config = getSmtpEmailConfig()
   const validation = validateSmtpEmailConfig(config)
 
@@ -73,7 +94,7 @@ export async function sendInvitationEmail(input: SendInvitationEmailInput) {
     },
   })
 
-  const html = buildInvitationEmailHtml(input.invitation, config.appBaseUrl)
+  const html = buildInvitationEmailHtml(input.invitation, config.appBaseUrl, input.token, input.expiresAt)
   const text = [
     `Kính gửi ${input.invitation.full_name || 'Ứng viên'},`,
     '',
@@ -83,13 +104,14 @@ export async function sendInvitationEmail(input: SendInvitationEmailInput) {
     `Chi nhánh dự kiến: ${mockStores.find((store) => store.id === input.invitation.store_id)?.name.replace('Homies Milk Tea - ', '') || input.invitation.store_id}`,
     `Bộ phận: ${input.invitation.department_name || 'Chưa thiết lập'}`,
     `Ngày gia nhập: ${input.invitation.hire_date || 'Chưa thiết lập'}`,
-    `Loại nhân viên: ${input.invitation.employee_type || 'Chưa thiết lập'} · ${input.invitation.job_level || 'Chưa thiết lập'}`,
-    `Lương chính thức: ${(input.invitation.official_salary || 0).toLocaleString('vi-VN')} đ`,
+    `Hình thức: ${formatEmployeeType(input.invitation.employee_type)}`,
+    formatSalaryLine(input.invitation),
     `Lương KPI: ${(input.invitation.kpi_salary || 0).toLocaleString('vi-VN')} đ`,
     `Thử việc: ${input.invitation.is_probationary ? `Có, đến ${input.invitation.probation_end_date || 'chưa thiết lập'} · ${(input.invitation.probation_salary_value || 0).toLocaleString('vi-VN')} đ` : 'Không áp dụng'}`,
     `Hạn hoàn tất hồ sơ: ${input.invitation.email_deadline || 'Chưa thiết lập'}`,
     '',
-    `Link hoàn tất hồ sơ: ${config.appBaseUrl.replace(/\/$/, '')}/employees/invitations/form?id=${input.invitation.id}`,
+    `Link hoàn tất hồ sơ: ${buildFormUrl(config.appBaseUrl, input.token)}`,
+    input.expiresAt ? `Link dùng được đến: ${new Date(input.expiresAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}` : '',
     '',
     `Liên hệ hỗ trợ: ${input.invitation.email_support_name || 'Bộ phận HR'} - ${input.invitation.email_support_info || 'Chưa thiết lập thông tin liên hệ'}`,
   ].join('\n')
@@ -98,7 +120,7 @@ export async function sendInvitationEmail(input: SendInvitationEmailInput) {
     await transporter.sendMail({
       from: config.from,
       to: input.invitation.email,
-      subject: input.invitation.email_subject || '[Homies Milk Tea] Thu moi nhan viec va hoan tat ho so',
+      subject: input.invitation.email_subject || '[Homies Milk Tea] Thư mời nhận việc và hoàn tất hồ sơ',
       text,
       html,
       replyTo: config.user,

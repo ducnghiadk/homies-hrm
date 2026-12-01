@@ -158,6 +158,13 @@ Muc tieu: vao dung diem sua, giam doc full file, giam token.
   + `src/app/api/invitations/form/route.ts`: GET doc thong tin loi moi theo token cho ung vien mo link tu email.
   + `src/app/api/invitations/submit/route.ts`: POST luu toan bo ho so ung vien tu dien vao CSDL server (chuyen status thanh submitted).
   + `src/app/api/invitations/[id]/approve/route.ts`: POST duyet ho so, tu sinh ma NVxxxx ke tiep, tao nhan vien vao db.employees voi pass 123456.
+  + `src/app/api/invitations/[id]/status/route.ts`: POST tu choi / yeu cau bo sung / huy / danh dau da chia se link (bat dau tinh han link).
+  + `src/app/api/invitations/settings/route.ts`: GET/PUT cai dat loi moi (han dung link, quyen moi/duyet cua quan ly cua hang).
+  + `src/lib/invitations/invitation-settings.ts` (co test): ham thuan cai dat loi moi, quyen theo vai tro, tinh han link.
+  + `src/lib/server/invitation-access.ts`: kiem tra quyen moi/duyet theo cai dat + chi nhanh.
+  + `src/lib/services/employees/invitation-server-client.ts`: phia trinh duyet goi cac API loi moi, dong bo ban sao hien thi.
+  + `src/app/employees/invitations/_components/InvitationLinkSettingsCard.tsx`: o cai dat han dung link (CEO/HR).
+  + `src/components/settings/InvitationPermissionsPanel.tsx`: 2 cong tac quyen moi/duyet trong `/settings/permissions`.
   + `src/app/employees/invitations/page.tsx`: quan ly loi moi, danh sach cho duyet va dong bo phe duyet may chu.
   + `src/app/employees/invitations/new/page.tsx`: tao loi moi moi gui email.
   + `src/app/employees/invitations/form/page.tsx`: bieu mau Mobile-First 5 khoi F&B cho ung vien tu dien.

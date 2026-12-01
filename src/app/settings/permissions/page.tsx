@@ -5,6 +5,7 @@ import AppShell from '@/components/layout/AppShell'
 import { Card } from '@/components/ui/Card'
 import { usePermissions } from '@/hooks/usePermissions'
 import { RoleBadge } from '@/components/auth/RoleGuard'
+import { InvitationPermissionsPanel } from '@/components/settings/InvitationPermissionsPanel'
 import { ROLE_LABELS, ROLE_PERMISSIONS, PERMISSION_LABELS, type Permission } from '@/lib/rbac'
 import type { UserRole } from '@/store/auth-store'
 import {
@@ -213,6 +214,8 @@ export default function PermissionsPage() {
           </div>
         </div>
       </Card>
+
+      <InvitationPermissionsPanel canEdit={currentRole === 'ceo' || currentRole === 'hr_admin'} />
 
       {/* Role Cards */}
       <div className="space-y-3">

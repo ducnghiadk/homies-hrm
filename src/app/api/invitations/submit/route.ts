@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { isInvitationExpired } from '@/lib/invitations/invitation-settings'
 import { getServerDb, saveServerDb } from '@/lib/server/db'
 
 export async function POST(req: NextRequest) {
@@ -35,9 +36,16 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    if (current.status === 'rejected') {
+    if (current.status === 'rejected' || current.status === 'cancelled') {
       return NextResponse.json(
         { success: false, error: 'Lời mời này đã bị hủy, không thể nộp hồ sơ.' },
+        { status: 400 }
+      )
+    }
+
+    if (isInvitationExpired(current.expires_at)) {
+      return NextResponse.json(
+        { success: false, error: 'Link mời đã hết hạn. Vui lòng liên hệ quản lý Homies để được gửi lại link mới.', status: 'expired' },
         { status: 400 }
       )
     }
@@ -65,9 +73,10 @@ export async function POST(req: NextRequest) {
       bank_account_number: formData.bank_account_number?.trim() || current.bank_account_number,
       bank_account_name: formData.bank_account_name?.trim()?.toUpperCase() || current.bank_account_name,
       policy_agreed: Boolean(formData.policy_agreed),
-      notes: formData.candidate_notes?.trim() || current.notes,
+      // Ghi chú nội bộ của quản lý giữ nguyên; ứng viên chỉ ghi vào ô ghi chú của mình
       candidate_notes: formData.candidate_notes?.trim() || current.candidate_notes,
       status: 'submitted' as const,
+      revision_request_note: undefined,
       submitted_at: new Date().toISOString(),
     }
 
