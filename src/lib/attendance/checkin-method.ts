@@ -20,7 +20,7 @@ export function normalizeCheckinMethod(value: unknown): CheckinMethod {
   return value === 'wifi' || value === 'qr' || value === 'wifi_or_qr' ? value : DEFAULT_CHECKIN_METHOD
 }
 
-/** Chuẩn hóa IP: bỏ khoảng trắng, cổng, tiền tố IPv6 của IPv4 (::ffff:). Trả '' nếu không hợp lệ. */
+/** Chuẩn hóa IP: bỏ khoảng trắng, cổng, tiền tố IPv6 của IPv4 (::ffff:); IPv6 quy về mạng /64. Trả '' nếu không hợp lệ. */
 export function normalizeIp(raw: unknown): string {
   if (typeof raw !== 'string') return ''
   let ip = raw.trim().toLowerCase()
@@ -33,8 +33,28 @@ export function normalizeIp(raw: unknown): string {
   if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(ip)) {
     return ip.split('.').every((p) => Number(p) <= 255) ? ip : ''
   }
-  if (/^[0-9a-f:]+$/.test(ip) && ip.includes(':')) return ip
+  // IPv6: mỗi điện thoại trong cùng Wi-Fi có địa chỉ riêng nhưng chung 64 bit đầu (mạng của modem),
+  // nên lưu và so sánh theo mạng dạng "2001:db8:1:2::/64" thay vì từng địa chỉ.
+  const v6 = ip.endsWith('/64') ? ip.slice(0, -3) : ip
+  if (/^[0-9a-f:]+$/.test(v6) && v6.includes(':')) {
+    const groups = expandIpv6(v6)
+    if (!groups) return ''
+    return `${groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, '')).join(':')}::/64`
+  }
   return ''
+}
+
+/** Mở rộng IPv6 về đủ 8 nhóm; trả null nếu không hợp lệ. */
+function expandIpv6(ip: string): string[] | null {
+  const parts = ip.split('::')
+  if (parts.length > 2) return null
+  const head = parts[0] ? parts[0].split(':') : []
+  const tail = parts.length === 2 && parts[1] ? parts[1].split(':') : []
+  const missing = 8 - head.length - tail.length
+  if (parts.length === 2 ? missing < 1 : missing !== 0) return null
+  const groups = [...head, ...Array(Math.max(missing, 0)).fill('0'), ...tail]
+  if (groups.length !== 8 || groups.some((g) => !/^[0-9a-f]{1,4}$/.test(g))) return null
+  return groups
 }
 
 /** Lấy IP người gửi từ header (Vercel/proxy đặt x-forwarded-for, phần tử đầu tiên là máy khách). */

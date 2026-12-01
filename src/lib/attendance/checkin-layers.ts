@@ -157,7 +157,7 @@ export function decideIp(params: {
       ok: false,
       error: knownIps.length
         ? 'Điện thoại chưa kết nối Wi-Fi của quán. Vui lòng bắt Wi-Fi quán, tắt 4G rồi thử lại.'
-        : 'Quán chưa lưu Wi-Fi chấm công. Vui lòng báo quản lý vào Cài đặt > Wi-Fi chấm công bấm "Dùng mạng hiện tại".',
+        : 'Quán chưa lưu Wi-Fi chấm công. Vui lòng báo quản lý vào Cài đặt > Cách chấm công bấm "Dùng mạng hiện tại".',
     }
   }
   if (direction === 'in' && qrVerified) return { ok: true, status: 'pending' }

@@ -16,7 +16,18 @@ describe('checkin-method', () => {
     assert.equal(normalizeIp('113.161.1.2:443'), '113.161.1.2')
     assert.equal(normalizeIp('999.1.1.1'), '')
     assert.equal(normalizeIp('abc'), '')
-    assert.equal(normalizeIp('2001:DB8::1'), '2001:db8::1')
+    assert.equal(normalizeIp('2001:DB8::1'), '2001:db8:0:0::/64')
+    assert.equal(normalizeIp('2001:db8:0:0::/64'), '2001:db8:0:0::/64')
+    assert.equal(normalizeIp('1:2:3:4:5:6:7:8:9'), '')
+  })
+
+  it('IPv6: các điện thoại cùng Wi-Fi (chung 64 bit đầu) được coi là cùng mạng', () => {
+    const saved = normalizeIp('2402:800:6314:abcd:1111:2222:3333:4444')
+    assert.equal(saved, '2402:800:6314:abcd::/64')
+    assert.equal(isIpAllowed('2402:0800:6314:abcd:9999:8888:7777:6666', [saved]), true)
+    assert.equal(isIpAllowed('2402:800:6314:ffff::1', [saved]), false)
+    // Địa chỉ IPv6 đầy đủ đã lưu trước đây vẫn khớp
+    assert.equal(isIpAllowed('2402:800:6314:abcd::5', ['2402:800:6314:abcd:1:2:3:4']), true)
   })
 
   it('lấy IP đầu tiên trong x-forwarded-for', () => {

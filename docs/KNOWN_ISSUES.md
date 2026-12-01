@@ -1,5 +1,10 @@
 # Known Issues - Các lỗi đã biết
 
+- Đã fix 2026-12-01 (Wi-Fi chấm công với mạng IPv6):
+  1) Nguyên nhân: nhiều nhà mạng (Viettel, FPT, VNPT) cấp IPv6, mỗi điện thoại trong cùng Wi-Fi có một địa chỉ riêng; quản lý bấm "Dùng mạng hiện tại" chỉ lưu địa chỉ của máy mình nên điện thoại nhân viên không được nhận là Wi-Fi quán. Ngoài ra ở chế độ nhiều lớp, trang chấm công báo sai "chưa dùng Wi-Fi quán" khi chi nhánh đang chọn "Chỉ mã QR" ở cách cũ.
+  2) Cách giải quyết: địa chỉ IPv6 được lưu và so sánh theo mạng của modem (64 bit đầu, dạng `xxxx:xxxx:xxxx:xxxx::/64`), địa chỉ IPv6 đầy đủ đã lưu trước đây vẫn khớp; trang chấm công tính "đang dùng Wi-Fi quán" theo lớp Wi-Fi khi bật chấm công nhiều lớp; thông báo lỗi chỉ đúng chỗ "Cài đặt > Cách chấm công".
+  3) File liên quan: `src/lib/attendance/checkin-method.ts`, `src/lib/attendance/checkin-method.test.ts`, `src/lib/server/checkin-guard.ts`, `src/app/api/attendance/checkin/route.ts`.
+
 - Đã fix 2026-12-01 (Rà soát chấm công nhiều lớp trước khi chốt):
   1) Nguyên nhân: lớp Wi-Fi nhận mọi địa chỉ lạ khi có QR dù chi nhánh không bật tự học Wi-Fi; mã xác thực điện thoại dùng lại được trong 5 phút từ máy khác; QR (hết hạn 20 giây) có thể hết hạn khi nhân viên còn đang chụp ảnh; quản lý ghi công hộ được nhân viên chi nhánh khác; chi nhánh chuyển về cách cũ thì ảnh cũ không tự xóa; máy chủ nhận ảnh không phải JPEG.
   2) Cách giải quyết: chỉ nhận Wi-Fi lạ khi ô "số người xác nhận" trong Cài đặt có giá trị; mỗi mã xác thực điện thoại chỉ dùng 1 lần; thứ tự bước trên điện thoại là đồng ý → chụp ảnh → quét QR → xác thực máy; ghi công hộ chỉ trong chi nhánh mình quản lý và nhân viên thuộc chi nhánh đó; dọn ảnh hết hạn ở cả chế độ cũ; chỉ nhận ảnh JPEG thật, ảnh trả về kèm `X-Content-Type-Options: nosniff`.

@@ -25,7 +25,9 @@ export async function GET(req: NextRequest) {
   const config = getStoreCheckinConfig(store)
   const security = getStoreSecurityConfig(store)
   const me = db.employees.find((e) => e.id === auth.userId)
-  const onShopWifi = config.checkin_method !== 'qr' && isIpAllowed(extractClientIp((n) => req.headers.get(n)), config.wifi_public_ips)
+  // Chấm công nhiều lớp dùng lớp Wi-Fi riêng, không phụ thuộc lựa chọn "Chỉ mã QR" của cách cũ
+  const wifiInUse = security.security_mode === 'multi_layer' ? security.layers.in.wifi || security.layers.out.wifi : config.checkin_method !== 'qr'
+  const onShopWifi = wifiInUse && isIpAllowed(extractClientIp((n) => req.headers.get(n)), config.wifi_public_ips)
   return NextResponse.json({
     success: true,
     data: {

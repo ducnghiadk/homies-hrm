@@ -165,14 +165,14 @@ function learnIp(db: ServerDatabaseSchema, store: ServerStore, ip: string, emplo
     employeeId,
     nowMs,
     confirmationsNeeded: config.ip_learn_confirmations,
-    ipKnownAtOtherStore: (db.stores || []).some((s) => s.id !== store.id && (s.wifi_public_ips || []).includes(ip)),
+    ipKnownAtOtherStore: (db.stores || []).some((s) => s.id !== store.id && getStoreCheckinConfig(s).wifi_public_ips.includes(ip)),
   })
   db.store_ip_candidates = result.candidates
   if (!result.promote) return
-  const ips = store.wifi_public_ips || []
+  const ips = getStoreCheckinConfig(store).wifi_public_ips
   if (ips.includes(ip)) return
   if (ips.length >= MAX_WIFI_IPS) {
-    notifyStoreManagers(db, store.id, 'Không tự thêm được Wi-Fi mới', `Wi-Fi của ${store.name} có thể đã đổi địa chỉ (${ip}) nhưng danh sách đã đủ ${MAX_WIFI_IPS} mạng. Vui lòng xóa bớt mạng cũ trong Cài đặt Wi-Fi.`)
+    notifyStoreManagers(db, store.id, 'Không tự thêm được Wi-Fi mới', `Wi-Fi của ${store.name} có thể đã đổi địa chỉ (${ip}) nhưng danh sách đã đủ ${MAX_WIFI_IPS} mạng. Vui lòng xóa bớt mạng cũ trong Cài đặt > Cách chấm công.`)
     return
   }
   store.wifi_public_ips = [...ips, ip]
@@ -255,7 +255,7 @@ export async function runCheckinGuard(input: GuardInput): Promise<GuardResult> {
   if (isLayerOn(config, direction, 'wifi')) {
     const decision = decideIp({
       clientIp,
-      knownIps: store.wifi_public_ips || [],
+      knownIps: getStoreCheckinConfig(store).wifi_public_ips,
       candidates: db.store_ip_candidates || [],
       storeId: store.id,
       direction,
@@ -353,7 +353,7 @@ export async function runCheckinGuard(input: GuardInput): Promise<GuardResult> {
   if (ipStatus === 'known') touchKnownIp(store, clientIp, nowMs)
   if (ipStatus === 'pending' && qrVerified) learnIp(db, store, clientIp, employeeId, nowMs)
 
-  const expired = expireUnusedIps({ ips: store.wifi_public_ips || [], lastUsed: store.wifi_ip_last_used || {}, expireDays: config.ip_expire_days, nowMs })
+  const expired = expireUnusedIps({ ips: getStoreCheckinConfig(store).wifi_public_ips, lastUsed: store.wifi_ip_last_used || {}, expireDays: config.ip_expire_days, nowMs })
   store.wifi_public_ips = expired.ips
   store.wifi_ip_last_used = expired.lastUsed
   if (expired.removed.length) {
