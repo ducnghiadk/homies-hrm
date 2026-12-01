@@ -22,10 +22,12 @@ let bucketReady = false
 /** Đọc ảnh JPEG/PNG dạng data URL; trả về null nếu sai định dạng hoặc quá lớn. */
 export function decodeSelfieDataUrl(value: unknown): Buffer | null {
   if (typeof value !== 'string') return null
-  const match = /^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(value)
+  const match = /^data:image\/(jpeg|jpg);base64,([A-Za-z0-9+/=]+)$/.exec(value)
   if (!match) return null
   const buf = Buffer.from(match[2], 'base64')
   if (buf.length < 1000 || buf.length > MAX_SELFIE_BYTES) return null
+  // Chỉ nhận ảnh JPEG thật (3 byte đầu FF D8 FF)
+  if (buf[0] !== 0xff || buf[1] !== 0xd8 || buf[2] !== 0xff) return null
   return buf
 }
 

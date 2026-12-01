@@ -197,6 +197,8 @@ export async function runCheckinGuard(input: GuardInput): Promise<GuardResult> {
     const known = isIpAllowed(clientIp, getStoreCheckinConfig(store).wifi_public_ips)
     if (known) touchKnownIp(store, clientIp, nowMs)
     else if (presence.method === 'qr' && clientIp && config.ip_learn_confirmations) learnIp(db, store, clientIp, employeeId, nowMs)
+    // Ảnh cũ vẫn phải tự xóa đúng hạn dù chi nhánh đã chuyển về cách cũ
+    await pruneExpiredSelfies(db, nowMs).catch((err) => console.warn('[checkin-guard] prune selfies', err))
     return {
       ok: true,
       distance: presence.distance,
@@ -259,6 +261,7 @@ export async function runCheckinGuard(input: GuardInput): Promise<GuardResult> {
       direction,
       qrVerified,
       nowMs,
+      learnEnabled: Boolean(config.ip_learn_confirmations),
     })
     if (!decision.ok) return { ok: false, status: 400, error: decision.error, code: 'WIFI_REQUIRED' }
     ipStatus = decision.status
@@ -266,6 +269,7 @@ export async function runCheckinGuard(input: GuardInput): Promise<GuardResult> {
   }
 
   // 4. Thiết bị: 1 người = 1 điện thoại
+  let evidenceDevNonce: string | null = null
   let deviceAction: { kind: 'register' | 'use'; record: EmployeeDevice } | null = null
   if (isLayerOn(config, direction, 'device')) {
     const dev = (body.device || {}) as DevicePayload
@@ -277,6 +281,11 @@ export async function runCheckinGuard(input: GuardInput): Promise<GuardResult> {
     if (!verifyDeviceChallenge(dev.challenge, employeeId, nowMs) || !verifyDeviceSignature(cleanJwk, dev.challenge, dev.signature)) {
       return { ok: false, status: 400, error: 'Không xác thực được điện thoại. Vui lòng tải lại trang và thử lại.', code: 'DEVICE_REQUIRED' }
     }
+    const devNonce = `dev:${dev.challenge.split('.')[1]}`
+    if (isQrAlreadyUsed(db.checkin_qr_uses || [], devNonce, employeeId)) {
+      return { ok: false, status: 400, error: 'Mã xác thực điện thoại đã dùng rồi. Vui lòng tải lại trang và thử lại.', code: 'DEVICE_REQUIRED' }
+    }
+    evidenceDevNonce = devNonce
     const deviceId = deviceIdFromJwk(cleanJwk)
     const label = String(dev.label || '').slice(0, 120)
     const devices = db.employee_devices || []
@@ -328,8 +337,11 @@ export async function runCheckinGuard(input: GuardInput): Promise<GuardResult> {
     evidence.selfie_path = objectPath
   }
 
-  if (evidence.qr_nonce) {
-    db.checkin_qr_uses = [...pruneQrUses(db.checkin_qr_uses || [], nowMs), { nonce: evidence.qr_nonce, employee_id: employeeId, used_at: nowIso }]
+  if (evidence.qr_nonce || evidenceDevNonce) {
+    const used = pruneQrUses(db.checkin_qr_uses || [], nowMs, 6 * 60 * 1000) // giữ lâu hơn hạn mã điện thoại (5 phút)
+    if (evidence.qr_nonce) used.push({ nonce: evidence.qr_nonce, employee_id: employeeId, used_at: nowIso })
+    if (evidenceDevNonce) used.push({ nonce: evidenceDevNonce, employee_id: employeeId, used_at: nowIso })
+    db.checkin_qr_uses = used
   }
   if (deviceAction) {
     const list = db.employee_devices || []

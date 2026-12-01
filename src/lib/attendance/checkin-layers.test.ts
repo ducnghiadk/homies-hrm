@@ -57,12 +57,18 @@ describe('QR dùng 1 lần mỗi người', () => {
 })
 
 describe('Wi-Fi tự học IP', () => {
-  const base = { knownIps: ['1.1.1.1'], candidates: [], storeId: 's1', nowMs: NOW }
+  const base = { knownIps: ['1.1.1.1'], candidates: [], storeId: 's1', nowMs: NOW, learnEnabled: true }
   it('IP quen thì hợp lệ', () => {
     assert.deepEqual(decideIp({ ...base, clientIp: '1.1.1.1', direction: 'in', qrVerified: false }), { ok: true, status: 'known' })
   })
   it('IP lạ khi vào ca có QR thì nhận, chờ xác nhận', () => {
     assert.deepEqual(decideIp({ ...base, clientIp: '2.2.2.2', direction: 'in', qrVerified: true }), { ok: true, status: 'pending' })
+  })
+  it('không bật tự học thì IP lạ luôn bị từ chối, kể cả có QR', () => {
+    assert.equal(decideIp({ ...base, learnEnabled: false, clientIp: '2.2.2.2', direction: 'in', qrVerified: true }).ok, false)
+    const candidates = [{ store_id: 's1', ip: '2.2.2.2', employee_ids: ['e1'], first_seen_at: iso(NOW - 3600_000), last_seen_at: iso(NOW - 3600_000) }]
+    assert.equal(decideIp({ ...base, learnEnabled: false, candidates, clientIp: '2.2.2.2', direction: 'out', qrVerified: false }).ok, false)
+    assert.deepEqual(decideIp({ ...base, learnEnabled: false, clientIp: '1.1.1.1', direction: 'out', qrVerified: false }), { ok: true, status: 'known' })
   })
   it('IP lạ khi tan ca chỉ nhận nếu vừa ghi nhận tại quán', () => {
     assert.equal(decideIp({ ...base, clientIp: '2.2.2.2', direction: 'out', qrVerified: false }).ok, false)

@@ -22,6 +22,6 @@ export async function GET(req: NextRequest) {
   const data = await readSelfie(path)
   if (!data) return NextResponse.json({ success: false, error: 'Ảnh không còn (đã quá hạn lưu hoặc bị mất).' }, { status: 404 })
   return new NextResponse(new Uint8Array(data), {
-    headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, no-store' },
+    headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' },
   })
 }

@@ -38,8 +38,9 @@ export default function MultiLayerCheckinFlow({
   const steps = useMemo(() => {
     const list: Step[] = []
     if (layers.selfie && !consentGiven) list.push('consent')
-    if (layers.qr) list.push('qr')
+    // Chụp ảnh trước, quét QR sau cùng để mã QR (hết hạn 20 giây) không bị hết hạn khi đang chụp
     if (layers.selfie) list.push('selfie')
+    if (layers.qr) list.push('qr')
     list.push('device')
     return list
   }, [layers, consentGiven])

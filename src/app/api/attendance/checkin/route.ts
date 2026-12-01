@@ -4,7 +4,7 @@ import { extractClientIp, getStoreCheckinConfig, isIpAllowed } from '@/lib/atten
 import { getStoreSecurityConfig, QR_EXPIRY_SECONDS } from '@/lib/attendance/checkin-layers'
 import { createDeviceChallenge, manualEvidence, runCheckinGuard } from '@/lib/server/checkin-guard'
 import type { CheckinEvidence } from '@/lib/attendance/checkin-layers'
-import { getActiveUser } from '@/lib/server/auth-helper'
+import { canAccessStore, getActiveUser } from '@/lib/server/auth-helper'
 import { getVnClock, parseHhmmToMinutes } from '@/lib/time/vn-time'
 
 /**
@@ -89,6 +89,17 @@ export async function POST(req: NextRequest) {
     // 2. Tìm thông tin nhân viên
     const employee = db.employees.find((e) => e.id === effectiveEmployeeId)
     const employeeName = employee?.full_name || 'Nhân viên Homies'
+
+    // Quản lý chỉ được ghi công hộ nhân viên thuộc chi nhánh mình quản lý
+    if (effectiveEmployeeId !== auth.userId) {
+      const empStores = employee ? [employee.store_id, ...(employee.secondary_store_ids || [])].filter(Boolean) : []
+      if (!employee || !canAccessStore(auth, store_id) || !empStores.includes(store_id)) {
+        return NextResponse.json(
+          { success: false, error: 'Bạn không quản lý nhân sự này ở chi nhánh đã chọn.' },
+          { status: 403 }
+        )
+      }
+    }
 
     const now = new Date()
     // Máy chủ Vercel chạy giờ UTC: ngày và phút trong ngày phải quy về giờ Việt Nam

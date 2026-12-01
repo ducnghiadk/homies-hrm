@@ -131,8 +131,10 @@ export type IpDecision =
 /**
  * Quyết định lớp Wi-Fi:
  * - IP nằm trong danh sách Wi-Fi quán: hợp lệ.
- * - Vào ca có quét QR hợp lệ tại quầy: nhận và gắn nhãn "Wi-Fi chờ xác nhận" (IP mới của quán).
- * - Tan ca: chỉ nhận IP lạ nếu IP đó vừa được ghi nhận (qua QR) tại chính quán trong 24 giờ.
+ * - Chỉ khi quán bật tự học Wi-Fi (đã điền số người xác nhận):
+ *   + Vào ca có quét QR hợp lệ tại quầy: nhận và gắn nhãn "Wi-Fi chờ xác nhận" (IP mới của quán).
+ *   + Tan ca: chỉ nhận IP lạ nếu IP đó vừa được ghi nhận (qua QR) tại chính quán trong 24 giờ.
+ * - Không bật tự học: IP lạ luôn bị từ chối (Wi-Fi quán là bắt buộc thật).
  */
 export function decideIp(params: {
   clientIp: string
@@ -142,11 +144,21 @@ export function decideIp(params: {
   direction: CheckinDirection
   qrVerified: boolean
   nowMs: number
+  /** Quán có bật tự học Wi-Fi mới không (ô "số người xác nhận" đã điền). */
+  learnEnabled: boolean
 }): IpDecision {
-  const { clientIp, knownIps, candidates, storeId, direction, qrVerified, nowMs } = params
+  const { clientIp, knownIps, candidates, storeId, direction, qrVerified, nowMs, learnEnabled } = params
   if (clientIp && knownIps.includes(clientIp)) return { ok: true, status: 'known' }
   if (!clientIp) {
     return { ok: false, error: 'Không xác định được mạng đang dùng. Vui lòng bắt Wi-Fi của quán và tắt 4G.' }
+  }
+  if (!learnEnabled) {
+    return {
+      ok: false,
+      error: knownIps.length
+        ? 'Điện thoại chưa kết nối Wi-Fi của quán. Vui lòng bắt Wi-Fi quán, tắt 4G rồi thử lại.'
+        : 'Quán chưa lưu Wi-Fi chấm công. Vui lòng báo quản lý vào Cài đặt > Wi-Fi chấm công bấm "Dùng mạng hiện tại".',
+    }
   }
   if (direction === 'in' && qrVerified) return { ok: true, status: 'pending' }
   const recent = candidates.find(
