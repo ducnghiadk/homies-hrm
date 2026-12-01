@@ -1,65 +1,13 @@
 // ============================================
 // HRM Trà Sữa 🧋 — Leave Data Adapter
-// Unified Repository for Leave & Time-Off Requests (Table don_tu)
+// Đơn xin nghỉ lưu trên máy chủ qua /api/requests (type = 'leave').
+// Trước đây trình duyệt ghi thẳng bảng Supabase `don_tu` (đang mở quyền cho mọi người);
+// nay máy chủ là nơi lưu duy nhất, trình duyệt chỉ giữ bản sao để hiển thị nhanh.
 // ============================================
 
-import { isRealDbMode } from './repository-config'
-import { supabase, isSupabaseConfigured } from '../supabase'
 import type { LeaveRequest, LeaveStatus, LeaveType } from '@/lib/mock-data-leave'
 import { LEAVE_TYPE_MAP } from '@/lib/mock-data-leave'
-import { EmployeeService } from '../services/employee-service'
-import { getStoreById, getPositionById } from '@/lib/mock-data'
 import type { AuthUser } from '@/store/auth-store'
-
-const STORE_ID_MAP: Record<string, string> = {
-  'store-001': 'c0000000-0000-0000-0000-000000000001',
-  'store-002': 'c0000000-0000-0000-0000-000000000002',
-  'store-003': 'c0000000-0000-0000-0000-000000000003',
-}
-
-const REVERSE_STORE_MAP: Record<string, string> = {
-  'c0000000-0000-0000-0000-000000000001': 'store-001',
-  'c0000000-0000-0000-0000-000000000002': 'store-002',
-  'c0000000-0000-0000-0000-000000000003': 'store-003',
-}
-
-const EMP_ID_TO_UUID: Record<string, string> = {
-  'emp-001': 'e0000000-0000-0000-0000-000000000001',
-  'emp-002': 'e0000000-0000-0000-0000-000000000002',
-  'emp-003': 'e0000000-0000-0000-0000-000000000003',
-  'emp-004': 'e0000000-0000-0000-0000-000000000004',
-  'emp-005': 'e0000000-0000-0000-0000-000000000005',
-  'emp-006': 'e0000000-0000-0000-0000-000000000006',
-  'emp-007': 'e0000000-0000-0000-0000-000000000007',
-  'emp-008': 'e0000000-0000-0000-0000-000000000008',
-  'emp-009': 'e0000000-0000-0000-0000-000000000009',
-  'emp-010': 'e0000000-0000-0000-0000-000000000010',
-  'emp-011': 'e0000000-0000-0000-0000-000000000011',
-  'emp-012': 'e0000000-0000-0000-0000-000000000012',
-  'emp-013': 'e0000000-0000-0000-0000-000000000013',
-  'emp-014': 'e0000000-0000-0000-0000-000000000014',
-  'emp-015': 'e0000000-0000-0000-0000-000000000015',
-  'emp-016': 'e0000000-0000-0000-0000-000000000016',
-}
-
-const UUID_TO_EMP_ID: Record<string, string> = {
-  'e0000000-0000-0000-0000-000000000001': 'emp-001',
-  'e0000000-0000-0000-0000-000000000002': 'emp-002',
-  'e0000000-0000-0000-0000-000000000003': 'emp-003',
-  'e0000000-0000-0000-0000-000000000004': 'emp-004',
-  'e0000000-0000-0000-0000-000000000005': 'emp-005',
-  'e0000000-0000-0000-0000-000000000006': 'emp-006',
-  'e0000000-0000-0000-0000-000000000007': 'emp-007',
-  'e0000000-0000-0000-0000-000000000008': 'emp-008',
-  'e0000000-0000-0000-0000-000000000009': 'emp-009',
-  'e0000000-0000-0000-0000-000000000010': 'emp-010',
-  'e0000000-0000-0000-0000-000000000011': 'emp-011',
-  'e0000000-0000-0000-0000-000000000012': 'emp-012',
-  'e0000000-0000-0000-0000-000000000013': 'emp-013',
-  'e0000000-0000-0000-0000-000000000014': 'emp-014',
-  'e0000000-0000-0000-0000-000000000015': 'emp-015',
-  'e0000000-0000-0000-0000-000000000016': 'emp-016',
-}
 
 const LEAVE_EXTRA_META_KEY = 'HOMIES_LEAVE_EXTRA_METADATA_V1'
 const LOCAL_LEAVE_BACKUP_KEY = 'homies_leave_requests'
@@ -194,31 +142,6 @@ export function normalizeLeaveStatus(rawStatus?: unknown): LeaveStatus {
   }
 }
 
-const mapStatusToDb = (status: LeaveStatus): string => {
-  switch (status) {
-    case 'approved': return 'da_duyet'
-    case 'rejected': return 'tu_chuoi'
-    case 'cancelled': return 'da_huy'
-    case 'draft':
-    case 'pending':
-    default: return 'cho_duyet'
-  }
-}
-
-const mapStatusFromDb = (dbStatus?: string): LeaveStatus => {
-  return normalizeLeaveStatus(dbStatus)
-}
-
-const resolveEmployeeId = (empId?: string): string => {
-  if (!empId) return EMP_ID_TO_UUID['emp-001']
-  return EMP_ID_TO_UUID[empId] || empId
-}
-
-const resolveStoreId = (storeId?: string): string => {
-  if (!storeId) return STORE_ID_MAP['store-001']
-  return STORE_ID_MAP[storeId] || storeId
-}
-
 const computeDays = (startDate: string, endDate: string, isHalfDay?: boolean): number => {
   if (isHalfDay) return 0.5
   try {
@@ -231,312 +154,183 @@ const computeDays = (startDate: string, endDate: string, isHalfDay?: boolean): n
   }
 }
 
-const mapRowToLeaveRequest = (row: Record<string, unknown>): LeaveRequest => {
-  const id = String(row.id || '')
-  const rawEmpId = String(row.nhan_vien_id || '')
-  const empId = UUID_TO_EMP_ID[rawEmpId] || rawEmpId
-  const rawStoreId = String(row.cua_hang_id || '')
-  const storeId = REVERSE_STORE_MAP[rawStoreId] || rawStoreId || 'store-001'
+/** Dòng đơn trả về từ /api/requests. */
+interface ServerLeaveRow {
+  id: string
+  employee_id: string
+  employee_name?: string
+  store_id?: string
+  type?: string
+  reason?: string
+  date?: string
+  status?: string
+  created_at?: string
+  updated_at?: string
+  approved_by?: string
+  approved_at?: string
+  approver_id?: string
+  approver_comment?: string
+  leave_type?: string
+  start_date?: string
+  end_date?: string
+  days?: number
+  is_half_day?: boolean
+  half_day_period?: 'morning' | 'afternoon'
+  document_url?: string
+}
 
-  const employee = typeof window !== 'undefined'
-    ? (EmployeeService.getEmployeeById(empId) || EmployeeService.getEmployeeById(rawEmpId))
-    : null
-
-  const empName = employee?.full_name || 'Nhân sự'
-  const position = employee ? (getPositionById(employee.position_id)?.name || 'Nhân viên') : 'Nhân viên'
-
-  const meta = getLeaveExtraMeta(id)
-  const rawLeaveType = meta.leave_type || (row.loai_phep as string) || (row.loai_nghi as string) || (row.leave_type as string)
-  const leaveType: LeaveType = normalizeLeaveType(rawLeaveType)
-  const startDate = String(row.ngay_bat_dau || new Date().toISOString().slice(0, 10))
-  const endDate = String(row.ngay_ket_thuc || startDate)
-  const isHalfDay = meta.isHalfDay ?? false
-  const days = meta.days ?? computeDays(startDate, endDate, isHalfDay)
-
-  const rawApproverId = row.nguoi_duyet_id ? String(row.nguoi_duyet_id) : undefined
-  const approverId = rawApproverId ? (UUID_TO_EMP_ID[rawApproverId] || rawApproverId) : undefined
-  const approver = approverId && typeof window !== 'undefined'
-    ? (EmployeeService.getEmployeeById(approverId) || EmployeeService.getEmployeeById(rawApproverId!))
-    : null
-
-  const status = normalizeLeaveStatus(row.trang_thai)
-
+export function mapServerLeaveRow(row: ServerLeaveRow): LeaveRequest {
+  // Đơn cũ tạo trước khi có các ô nghỉ phép: lấy bổ sung từ bản ghi phụ trên trình duyệt (nếu có)
+  const meta = getLeaveExtraMeta(row.id)
+  const leaveType = normalizeLeaveType(row.leave_type || meta.leave_type)
+  const startDate = row.start_date || row.date || (row.created_at || new Date().toISOString()).slice(0, 10)
+  const endDate = row.end_date || startDate
+  const isHalfDay = row.is_half_day ?? meta.isHalfDay ?? false
+  const status = normalizeLeaveStatus(row.status)
+  const decidedAt = row.approved_at
   return {
-    id,
-    employee_id: empId,
-    employee_name: empName,
-    employee_position: position,
-    store_id: storeId,
+    id: row.id,
+    employee_id: row.employee_id,
+    employee_name: row.employee_name || 'Nhân sự',
+    employee_position: 'Nhân viên',
+    store_id: row.store_id || 'store-001',
     leave_type: leaveType,
     leave_type_label: LEAVE_TYPE_MAP[leaveType]?.name || 'Không lương',
     status,
     start_date: startDate,
     end_date: endDate,
-    days,
+    days: row.days ?? meta.days ?? computeDays(startDate, endDate, isHalfDay),
     isHalfDay,
-    halfDayPeriod: meta.halfDayPeriod,
-    reason: String(row.ly_do || ''),
-    document_url: meta.document_url,
-    created_at: String(row.ngay_tao || new Date().toISOString()),
-    updated_at: String(row.ngay_cap_nhat || new Date().toISOString()),
-    approver_id: approverId,
-    approver_name: approver?.full_name,
-    approved_at: status === 'approved' && row.thoi_gian_duyet ? String(row.thoi_gian_duyet) : undefined,
-    rejected_at: status === 'rejected' && row.thoi_gian_duyet ? String(row.thoi_gian_duyet) : undefined,
-    approver_comment: row.ghi_chu_duyet ? String(row.ghi_chu_duyet) : undefined,
+    halfDayPeriod: row.half_day_period ?? meta.halfDayPeriod,
+    reason: row.reason || '',
+    document_url: row.document_url ?? meta.document_url,
+    created_at: row.created_at || new Date().toISOString(),
+    updated_at: row.updated_at || row.created_at || new Date().toISOString(),
+    approver_id: row.approver_id,
+    approver_name: row.approved_by,
+    approved_at: status === 'approved' ? decidedAt : undefined,
+    rejected_at: status === 'rejected' ? decidedAt : undefined,
+    approver_comment: row.approver_comment,
     hasScheduleConflict: false,
   }
+}
+
+async function readError(res: Response, fallback: string): Promise<string> {
+  const data = await res.json().catch(() => null)
+  return (data && typeof data.error === 'string' && data.error) || fallback
+}
+
+function readLocalBackup(): LeaveRequest[] {
+  if (typeof window === 'undefined') return []
+  try {
+    const raw = localStorage.getItem(LOCAL_LEAVE_BACKUP_KEY)
+    const parsed = raw ? JSON.parse(raw) : []
+    return Array.isArray(parsed) ? parsed as LeaveRequest[] : []
+  } catch {
+    return []
+  }
+}
+
+function writeLocalBackup(list: LeaveRequest[]) {
+  if (typeof window === 'undefined') return
+  try {
+    localStorage.setItem(LOCAL_LEAVE_BACKUP_KEY, JSON.stringify(list))
+  } catch {}
+}
+
+function upsertLocalBackup(item: LeaveRequest) {
+  writeLocalBackup([item, ...readLocalBackup().filter(r => r.id !== item.id)])
 }
 
 export interface LeaveAdapter {
   getAllLeaveRequests: (currentUser?: AuthUser) => Promise<LeaveRequest[]>
   getLeaveRequestsByEmployee: (employeeId: string) => Promise<LeaveRequest[]>
+  /** Ném lỗi nếu máy chủ không lưu được đơn. */
   createLeaveRequest: (req: Partial<LeaveRequest>, currentUser?: AuthUser) => Promise<LeaveRequest>
+  /** Ném lỗi nếu máy chủ không cập nhật được đơn. */
   updateLeaveRequestStatus: (
     id: string,
     status: LeaveStatus,
     approver?: AuthUser,
     comment?: string
   ) => Promise<LeaveRequest | null>
-  deleteLeaveRequest: (id: string) => Promise<boolean>
 }
 
 export const leaveAdapter: LeaveAdapter = {
-  async getAllLeaveRequests(currentUser?: AuthUser): Promise<LeaveRequest[]> {
-    if (isSupabaseConfigured && isRealDbMode()) {
-      try {
-        let query = supabase
-          .from('don_tu')
-          .select('*')
-          .eq('loai_don', 'xin_nghi')
-          .order('ngay_tao', { ascending: false })
-
-        if (currentUser && currentUser.role === 'store_manager' && currentUser.store_id) {
-          const storeUuid = STORE_ID_MAP[currentUser.store_id] || currentUser.store_id
-          query = query.eq('cua_hang_id', storeUuid)
-        } else if (currentUser && currentUser.role === 'employee') {
-          const empUuid = EMP_ID_TO_UUID[currentUser.id] || currentUser.id
-          query = query.eq('nhan_vien_id', empUuid)
-        }
-
-        const { data, error } = await query
-
-        if (!error && data && data.length > 0) {
-          const mapped = data.map(row => mapRowToLeaveRequest(row))
-          if (typeof window !== 'undefined') {
-            localStorage.setItem(LOCAL_LEAVE_BACKUP_KEY, JSON.stringify(mapped))
-          }
-          return mapped
-        }
-      } catch (err) {
-        console.warn('[LeaveAdapter] Supabase query fallback:', err)
+  // Máy chủ tự lọc theo quyền người đăng nhập (nhân viên: đơn của mình; quản lý: chi nhánh mình).
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  async getAllLeaveRequests(_currentUser?: AuthUser): Promise<LeaveRequest[]> {
+    try {
+      const res = await fetch('/api/requests?type=leave', { cache: 'no-store' })
+      if (res.ok) {
+        const json = await res.json()
+        const rows: ServerLeaveRow[] = Array.isArray(json?.data) ? json.data : []
+        const mapped = rows.map(mapServerLeaveRow)
+        writeLocalBackup(mapped)
+        return mapped
       }
+    } catch (err) {
+      console.warn('[LeaveAdapter] Không đọc được đơn nghỉ từ máy chủ, dùng bản sao trên máy:', err)
     }
-
-    // Fallback to local storage
-    if (typeof window !== 'undefined') {
-      try {
-        const raw = localStorage.getItem(LOCAL_LEAVE_BACKUP_KEY)
-        if (raw) {
-          const parsed = JSON.parse(raw) as LeaveRequest[]
-          if (Array.isArray(parsed)) return parsed
-        }
-      } catch {}
-    }
-
-    return []
+    return readLocalBackup()
   },
 
   async getLeaveRequestsByEmployee(employeeId: string): Promise<LeaveRequest[]> {
     const list = await this.getAllLeaveRequests()
-    const resolved = UUID_TO_EMP_ID[employeeId] || employeeId
-    return list.filter(r => r.employee_id === resolved || r.employee_id === employeeId)
+    return list.filter(r => r.employee_id === employeeId)
   },
 
   async createLeaveRequest(req: Partial<LeaveRequest>, currentUser?: AuthUser): Promise<LeaveRequest> {
     const now = new Date().toISOString()
-    const id = req.id || `leave-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
-    const empId = req.employee_id || currentUser?.id || 'emp-001'
-    const storeId = req.store_id || currentUser?.store_id || 'store-001'
-    const leaveType = normalizeLeaveType(req.leave_type)
     const startDate = req.start_date || now.slice(0, 10)
     const endDate = req.end_date || startDate
     const isHalfDay = req.isHalfDay ?? false
-    const days = req.days ?? computeDays(startDate, endDate, isHalfDay)
-
-    const empName = req.employee_name || currentUser?.full_name || 'Nhân sự'
-    const position = req.employee_position || 'Nhân viên'
-
-    const fullReq: LeaveRequest = {
-      id,
-      employee_id: empId,
-      employee_name: empName,
-      employee_position: position,
-      store_id: storeId,
-      leave_type: leaveType,
-      leave_type_label: LEAVE_TYPE_MAP[leaveType]?.name || 'Không lương',
-      status: 'pending',
-      start_date: startDate,
-      end_date: endDate,
-      days,
-      isHalfDay,
-      halfDayPeriod: req.halfDayPeriod,
-      reason: req.reason || '',
-      document_url: req.document_url,
-      created_at: now,
-      updated_at: now,
-      hasScheduleConflict: false,
-    }
-
-    // 1. Save extended metadata
-    setLeaveExtraMeta([fullReq.id], {
-      leave_type: fullReq.leave_type,
-      isHalfDay: fullReq.isHalfDay,
-      halfDayPeriod: fullReq.halfDayPeriod,
-      document_url: fullReq.document_url,
-      days: fullReq.days,
+    const leaveType = normalizeLeaveType(req.leave_type)
+    const res = await fetch('/api/requests', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        type: 'leave',
+        employee_id: req.employee_id || currentUser?.id,
+        employee_name: req.employee_name || currentUser?.full_name,
+        store_id: req.store_id || currentUser?.store_id,
+        title: 'Đơn xin nghỉ phép',
+        reason: req.reason || '',
+        leave_type: leaveType,
+        start_date: startDate,
+        end_date: endDate,
+        days: req.days ?? computeDays(startDate, endDate, isHalfDay),
+        is_half_day: isHalfDay,
+        half_day_period: req.halfDayPeriod,
+        document_url: req.document_url,
+      }),
     })
-
-    // 2. Save local backup
-    if (typeof window !== 'undefined') {
-      try {
-        const raw = localStorage.getItem(LOCAL_LEAVE_BACKUP_KEY)
-        const list: LeaveRequest[] = raw ? JSON.parse(raw) : []
-        list.unshift(fullReq)
-        localStorage.setItem(LOCAL_LEAVE_BACKUP_KEY, JSON.stringify(list))
-      } catch {}
-    }
-
-    // 3. Sync to Supabase table don_tu
-    if (isSupabaseConfigured && isRealDbMode()) {
-      try {
-        const dbPayload = {
-          nhan_vien_id: resolveEmployeeId(empId),
-          cua_hang_id: resolveStoreId(storeId),
-          loai_don: 'xin_nghi',
-          trang_thai: 'cho_duyet',
-          ngay_bat_dau: startDate,
-          ngay_ket_thuc: endDate,
-          ly_do: fullReq.reason,
-          ngay_tao: now,
-          ngay_cap_nhat: now,
-        }
-
-        const { data, error } = await supabase
-          .from('don_tu')
-          .insert([dbPayload])
-          .select()
-          .single()
-
-        if (!error && data) {
-          const synced = mapRowToLeaveRequest(data)
-          setLeaveExtraMeta([synced.id], {
-            leave_type: fullReq.leave_type,
-            isHalfDay: fullReq.isHalfDay,
-            halfDayPeriod: fullReq.halfDayPeriod,
-            document_url: fullReq.document_url,
-            days: fullReq.days,
-          })
-          return synced
-        }
-      } catch (err) {
-        console.warn('[LeaveAdapter] Supabase create error:', err)
-      }
-    }
-
-    return fullReq
+    if (!res.ok) throw new Error(await readError(res, 'Không gửi được đơn nghỉ lên máy chủ'))
+    const json = await res.json()
+    const saved = mapServerLeaveRow(json.data as ServerLeaveRow)
+    if (req.employee_position) saved.employee_position = req.employee_position
+    upsertLocalBackup(saved)
+    return saved
   },
 
   async updateLeaveRequestStatus(
     id: string,
     status: LeaveStatus,
-    approver?: AuthUser,
+    _approver?: AuthUser,
     comment?: string
   ): Promise<LeaveRequest | null> {
-    const now = new Date().toISOString()
     const normStatus = normalizeLeaveStatus(status)
-    const dbStatus = mapStatusToDb(normStatus)
-
-    // 1. Update in local backup
-    if (typeof window !== 'undefined') {
-      try {
-        const raw = localStorage.getItem(LOCAL_LEAVE_BACKUP_KEY)
-        if (raw) {
-          const list: LeaveRequest[] = JSON.parse(raw)
-          const idx = list.findIndex(r => r.id === id)
-          if (idx >= 0) {
-            list[idx].status = normStatus
-            list[idx].updated_at = now
-            if (approver) {
-              list[idx].approver_id = approver.id
-              list[idx].approver_name = approver.full_name
-            }
-            if (comment) {
-              list[idx].approver_comment = comment
-            }
-            if (normStatus === 'approved') list[idx].approved_at = now
-            if (normStatus === 'rejected') list[idx].rejected_at = now
-            localStorage.setItem(LOCAL_LEAVE_BACKUP_KEY, JSON.stringify(list))
-          }
-        }
-      } catch {}
-    }
-
-    // 2. Update in Supabase
-    if (isSupabaseConfigured && isRealDbMode()) {
-      try {
-        const payload: Record<string, unknown> = {
-          trang_thai: dbStatus,
-          ngay_cap_nhat: now,
-        }
-        if (approver?.id) {
-          payload.nguoi_duyet_id = resolveEmployeeId(approver.id)
-        }
-        if (status === 'approved' || status === 'rejected') {
-          payload.thoi_gian_duyet = now
-        }
-        if (comment) {
-          payload.ghi_chu_duyet = comment
-        }
-
-        const { data, error } = await supabase
-          .from('don_tu')
-          .update(payload)
-          .eq('id', id)
-          .select()
-          .single()
-
-        if (!error && data) {
-          return mapRowToLeaveRequest(data)
-        }
-      } catch (err) {
-        console.warn('[LeaveAdapter] Supabase status update error:', err)
-      }
-    }
-
-    return null
+    const action = normStatus === 'approved' ? 'approve' : normStatus === 'rejected' ? 'reject' : normStatus === 'cancelled' ? 'cancel' : null
+    if (!action) throw new Error('Trạng thái đơn nghỉ không hợp lệ')
+    const res = await fetch('/api/requests', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, action, approver_comment: comment }),
+    })
+    if (!res.ok) throw new Error(await readError(res, 'Không cập nhật được đơn nghỉ trên máy chủ'))
+    const json = await res.json()
+    const updated = mapServerLeaveRow({ ...(json.data as ServerLeaveRow), status: normStatus })
+    upsertLocalBackup(updated)
+    return updated
   },
-
-  async deleteLeaveRequest(id: string): Promise<boolean> {
-    if (typeof window !== 'undefined') {
-      try {
-        const raw = localStorage.getItem(LOCAL_LEAVE_BACKUP_KEY)
-        if (raw) {
-          const list: LeaveRequest[] = JSON.parse(raw)
-          const filtered = list.filter(r => r.id !== id)
-          localStorage.setItem(LOCAL_LEAVE_BACKUP_KEY, JSON.stringify(filtered))
-        }
-      } catch {}
-    }
-
-    if (isSupabaseConfigured && isRealDbMode()) {
-      try {
-        await supabase.from('don_tu').delete().eq('id', id)
-      } catch (err) {
-        console.warn('[LeaveAdapter] Supabase delete error:', err)
-      }
-    }
-
-    return true
-  }
 }

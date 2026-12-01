@@ -46,6 +46,9 @@ export const PERSISTED_KEYS = [
   'career_promotions',
   'kpi_database',
   'kpi_peer_reviews',
+  'invitation_settings',
+  'payroll_payslip_states',
+  'payroll_payments',
 ] as const
 
 const TABLE_NAME = 'homies_runtime_store'

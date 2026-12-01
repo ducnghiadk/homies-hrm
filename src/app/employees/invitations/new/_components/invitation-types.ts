@@ -12,9 +12,11 @@ export interface InvitationFormData {
   store_id: string
   position_id: string
   department_name: string
-  employee_type: EmploymentType
+  /** Trống = chưa chọn; lời mời mới bắt buộc chọn Part-time hoặc Full-time */
+  employee_type: EmploymentType | ''
   job_level: string
   official_salary: string
+  hourly_rate: string
   kpi_salary: string
   is_probationary: boolean
   probation_policy: ProbationPolicy
@@ -37,6 +39,7 @@ export interface InvitationFormErrors {
   employee_type?: string
   job_level?: string
   official_salary?: string
+  hourly_rate?: string
   kpi_salary?: string
   probation_end_date?: string
   probation_salary_value?: string

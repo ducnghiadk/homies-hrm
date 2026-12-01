@@ -1,6 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getServerDb, saveServerDb } from '@/lib/server/db'
 import { getActiveUser } from '@/lib/server/auth-helper'
+import {
+  isValidPayrollPeriod,
+  lockPayrollPeriod,
+  unlockPayrollPeriod,
+  type LockableSlip,
+  type PayrollLockRow,
+} from '@/lib/payroll/payroll-lock'
 
 // Chỉ CEO hoặc HR Admin mới có quyền khóa sổ lương
 const ALLOWED_PAYROLL_LOCK_ROLES = ['ceo', 'hr_admin']
@@ -26,7 +33,7 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json().catch(() => ({}))
-    const { period, store_id } = body
+    const { period, store_id, action, rows } = body
     const locker = auth.employee?.full_name || auth.userId || 'CEO'
 
     if (!period) {
@@ -35,8 +42,67 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       )
     }
+    if (!isValidPayrollPeriod(period)) {
+      return NextResponse.json({ success: false, error: 'Kỳ lương không hợp lệ (định dạng YYYY-MM).' }, { status: 400 })
+    }
 
     const db = await getServerDb()
+
+    // Mở khóa kỳ lương: chỉ CEO (người chịu trách nhiệm cuối cùng về số liệu lương).
+    if (action === 'unlock') {
+      if (auth.role !== 'ceo') {
+        return NextResponse.json({ success: false, error: 'Chỉ CEO được mở khóa kỳ lương.' }, { status: 403 })
+      }
+      const result = unlockPayrollPeriod(
+        { salary_slips: db.salary_slips as LockableSlip[], payroll_summaries: db.payroll_summaries },
+        period,
+        locker,
+        new Date().toISOString(),
+      )
+      if (!result.ok) {
+        return NextResponse.json({ success: false, error: result.error }, { status: 409 })
+      }
+      db.salary_slips = result.state.salary_slips as typeof db.salary_slips
+      db.payroll_summaries = result.state.payroll_summaries
+      await saveServerDb(db)
+      return NextResponse.json({ success: true, status: 'draft', period, unlocked_slip_count: result.slipCount })
+    }
+
+    // Khóa sổ kèm bảng lương vừa tính: lưu số chốt lên máy chủ rồi khóa.
+    if (Array.isArray(rows)) {
+      const alreadyLocked = db.payroll_summaries.some(s => s.period === period && s.status === 'locked')
+      if (alreadyLocked) {
+        return NextResponse.json({ success: false, error: 'Kỳ lương này đã khóa sổ. Mở khóa trước nếu cần tính lại.' }, { status: 409 })
+      }
+      const now = new Date().toISOString()
+      const result = lockPayrollPeriod(
+        { salary_slips: db.salary_slips as LockableSlip[], payroll_summaries: db.payroll_summaries },
+        rows as PayrollLockRow[],
+        {
+          period,
+          locker,
+          now,
+          employeeStoreIds: Object.fromEntries(db.employees.map(e => [e.id, e.store_id])),
+          storeNames: Object.fromEntries(db.stores.map(st => [st.id, st.name])),
+        },
+      )
+      if (!result.ok) {
+        return NextResponse.json({ success: false, error: result.error }, { status: 400 })
+      }
+      db.salary_slips = result.state.salary_slips as typeof db.salary_slips
+      db.payroll_summaries = result.state.payroll_summaries
+      await saveServerDb(db)
+      return NextResponse.json({
+        success: true,
+        status: 'locked',
+        message: `Đã khóa sổ thành công bảng lương kỳ ${period}`,
+        period,
+        locked_slip_count: result.slipCount,
+        locked_store_count: result.storeCount,
+        locked_at: now,
+        locked_by: locker,
+      })
+    }
 
     const now = new Date().toISOString()
     let lockedCount = 0

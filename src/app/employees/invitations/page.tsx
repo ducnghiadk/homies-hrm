@@ -7,51 +7,26 @@ import AppShell from '@/components/layout/AppShell'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { type EmployeeInvitation } from '@/lib/mock-data-employee-ext'
 import { EmployeeService } from '@/lib/services/employee-service'
+import {
+  approveServerInvitation,
+  sendServerInvitationEmail,
+  syncInvitationsFromServer,
+  updateServerInvitationStatus,
+} from '@/lib/services/employees/invitation-server-client'
 import { useAuthStore } from '@/store/auth-store'
+import { InvitationLinkSettingsCard } from './_components/InvitationLinkSettingsCard'
 import { InvitationDetailModal } from './_components/InvitationDetailModal'
 import { INVITATIONS_COPY } from './_components/invitations-copy'
 import { InvitationsTable } from './_components/InvitationsTable'
 import { InvitationsToolbar } from './_components/InvitationsToolbar'
 import type { InvitationTab } from './_components/invitations-types'
 
-async function sendInvitationEmailRequest(input: {
-  id: string
-  full_name: string
-  email: string
-  store_id: string
-  position_id: string
-  email_subject?: string
-  email_personal_note?: string
-  email_deadline?: string
-  email_support_name?: string
-  email_support_info?: string
-  hire_date?: string
-  department_name?: string
-  employee_type?: string
-  job_level?: string
-  official_salary?: number
-  kpi_salary?: number
-  is_probationary?: boolean
-  probation_end_date?: string
-  probation_salary_value?: number
-}) {
-  const response = await fetch('/api/invitations/send', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      invitation: input,
-    }),
-  })
-
-  return await response.json() as { ok: boolean; error?: string }
-}
-
 function buildCandidateFormUrl(invitation: EmployeeInvitation) {
-  const shareKey = invitation.public_access_token || invitation.id
-  return `${window.location.origin}/employees/invitations/form?token=${encodeURIComponent(shareKey)}`
+  if (!invitation.public_access_token) return ''
+  return `${window.location.origin}/employees/invitations/form?token=${encodeURIComponent(invitation.public_access_token)}`
 }
+
+const SHAREABLE_STATUSES = ['draft', 'sent', 'needs_revision']
 
 type InvitationConfirmState =
   | { kind: 'approve' | 'reject' | 'cancel'; invitationId: string }
@@ -78,6 +53,19 @@ export default function InvitationsPage() {
       router.push('/login?redirect=/employees/invitations')
     }
   }, [hasHydrated, isAuthenticated, router])
+
+  useEffect(() => {
+    if (!hasHydrated || !isAuthenticated) return
+    let active = true
+    void syncInvitationsFromServer().then((res) => {
+      if (!active) return
+      if (!res.ok) toast.error(res.error || 'Không tải được danh sách lời mời từ máy chủ.')
+      setRefreshTrigger((prev) => prev + 1)
+    })
+    return () => {
+      active = false
+    }
+  }, [hasHydrated, isAuthenticated])
 
   const invitations = user ? EmployeeService.getInvitations(user) : []
   void refreshTrigger
@@ -179,10 +167,12 @@ export default function InvitationsPage() {
     setSortBy('newest')
   }
 
-  const syncSelectedInvitation = (invitationId: string) => {
-    const latest = EmployeeService.getInvitationById(invitationId, user)
-    if (latest && selectedInvitation?.id === invitationId) {
-      setSelectedInvitation(latest)
+  /** Tải lại danh sách từ máy chủ rồi cập nhật bảng và ô chi tiết đang mở. */
+  const refreshFromServer = async (invitationId?: string) => {
+    await syncInvitationsFromServer()
+    forceRefresh()
+    if (invitationId && selectedInvitation?.id === invitationId) {
+      setSelectedInvitation(EmployeeService.getInvitationById(invitationId, user) ?? null)
     }
   }
 
@@ -194,41 +184,17 @@ export default function InvitationsPage() {
     }
 
     setConfirmState({ kind: 'approve', invitationId })
-    return
   }
 
   const handleApproveConfirmed = async (invitationId: string) => {
-    try {
-      const res = await fetch(`/api/invitations/${invitationId}/approve`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-      })
-      const resData = await res.json()
-      if (resData.ok) {
-        EmployeeService.confirmInvitation(invitationId, user)
-        toast.success('Đã duyệt hồ sơ & tạo tài khoản nhân sự', {
-          description: `Mã NV: ${resData.employee?.employee_code || 'Thành công'} - Mật khẩu mặc định: 123456`,
-        })
-        setSelectedInvitation(null)
-        forceRefresh()
-        return
-      }
-    } catch {
-      // Fallback
+    const res = await approveServerInvitation(invitationId)
+    if (!res.ok) {
+      toast.error('Không thể duyệt hồ sơ', { description: res.error })
+      return
     }
-
-    const employee = EmployeeService.confirmInvitation(invitationId, user)
-    if (employee) {
-      toast.success('Đã duyệt hồ sơ', {
-        description: `Mã nhân viên mới: ${employee.employee_code}`,
-      })
-      setSelectedInvitation(null)
-      forceRefresh()
-    } else {
-      toast.error('Không thể duyệt hồ sơ', {
-        description: 'Lời mời có thể đã được xử lý hoặc chưa ở trạng thái chờ duyệt.',
-      })
-    }
+    toast.success('Đã duyệt hồ sơ & tạo tài khoản nhân sự', { description: res.data?.message })
+    setSelectedInvitation(null)
+    await refreshFromServer()
   }
 
   const handleRequestRevision = (invitationId: string) => {
@@ -240,37 +206,27 @@ export default function InvitationsPage() {
     })
   }
 
-  const handleRequestRevisionConfirmed = (invitationId: string, reason?: string) => {
-    if (!reason?.trim()) {
-      toast.info('Vui lòng nhập lý do bổ sung')
+  const runStatusAction = async (
+    invitationId: string,
+    action: 'reject' | 'request_revision' | 'cancel',
+    successText: string,
+    note?: string,
+  ) => {
+    const res = await updateServerInvitationStatus(invitationId, action, note)
+    if (!res.ok) {
+      toast.error(res.error || 'Không cập nhật được lời mời.')
       return
     }
-
-    EmployeeService.requestRevision(invitationId, reason)
-    toast.success('Đã chuyển sang trạng thái cần bổ sung')
-    forceRefresh()
-    syncSelectedInvitation(invitationId)
+    toast.success(successText)
+    await refreshFromServer(invitationId)
   }
 
   const handleReject = (invitationId: string) => {
     setConfirmState({ kind: 'reject', invitationId })
   }
 
-  const handleRejectConfirmed = (invitationId: string) => {
-    EmployeeService.updateInvitationStatus(invitationId, 'rejected')
-    toast.success('Đã từ chối hồ sơ')
-    forceRefresh()
-    syncSelectedInvitation(invitationId)
-  }
-
   const handleCancel = (invitationId: string) => {
     setConfirmState({ kind: 'cancel', invitationId })
-  }
-
-  const handleCancelConfirmed = (invitationId: string) => {
-    EmployeeService.updateInvitationStatus(invitationId, 'cancelled')
-    toast.success('Đã hủy lời mời')
-    forceRefresh()
   }
 
   const handleConfirmDialogClose = () => setConfirmState(null)
@@ -279,17 +235,22 @@ export default function InvitationsPage() {
     if (!confirmState) return
 
     if (confirmState.kind === 'approve') {
-      handleApproveConfirmed(confirmState.invitationId)
+      void handleApproveConfirmed(confirmState.invitationId)
     } else if (confirmState.kind === 'reject') {
-      handleRejectConfirmed(confirmState.invitationId)
+      void runStatusAction(confirmState.invitationId, 'reject', 'Đã từ chối hồ sơ', data?.reason)
     } else if (confirmState.kind === 'cancel') {
-      handleCancelConfirmed(confirmState.invitationId)
+      void runStatusAction(confirmState.invitationId, 'cancel', 'Đã hủy lời mời')
     } else {
       if (!data?.reason?.trim()) {
         toast.info('Vui lòng nhập lý do bổ sung')
         return
       }
-      handleRequestRevisionConfirmed(confirmState.invitationId, data?.reason)
+      void runStatusAction(
+        confirmState.invitationId,
+        'request_revision',
+        'Đã chuyển sang trạng thái cần bổ sung',
+        data.reason.trim(),
+      )
     }
 
     setConfirmState(null)
@@ -302,80 +263,56 @@ export default function InvitationsPage() {
       return
     }
 
-    const validation = EmployeeService.validateInvitationDelivery(invitation, isResend ? 'resend' : 'send')
-    if (!validation.ok) {
-      toast.info(validation.reason || 'Lời mời chưa đủ điều kiện để gửi email')
-      return
-    }
-
     setSendingId(invitationId)
-    await new Promise((resolve) => setTimeout(resolve, 500))
-
-    const sendResult = await sendInvitationEmailRequest({
-      id: invitation.id,
-      full_name: invitation.full_name,
-      email: invitation.email,
-      store_id: invitation.store_id,
-      position_id: invitation.position_id,
-      email_subject: invitation.email_subject,
-      email_personal_note: invitation.email_personal_note,
-      email_deadline: invitation.email_deadline,
-      email_support_name: invitation.email_support_name,
-      email_support_info: invitation.email_support_info,
-      hire_date: invitation.hire_date,
-      department_name: invitation.department_name,
-      employee_type: invitation.employee_type,
-      job_level: invitation.job_level,
-      official_salary: invitation.official_salary,
-      kpi_salary: invitation.kpi_salary,
-      is_probationary: invitation.is_probationary,
-      probation_end_date: invitation.probation_end_date,
-      probation_salary_value: invitation.probation_salary_value,
-    })
-
-    const result = sendResult.ok
-      ? (isResend
-          ? EmployeeService.resendInvitation(invitationId, user)
-          : EmployeeService.sendInvitation(invitationId, user))
-      : EmployeeService.markInvitationSendFailed(
-          invitationId,
-          sendResult.error || 'Không thể gửi email lời mời.',
-          user,
-        )
-
+    const res = await sendServerInvitationEmail(invitationId)
     setSendingId(null)
-    forceRefresh()
+    await refreshFromServer(invitationId)
 
-    if (sendResult.ok && result) {
+    if (res.ok) {
       toast.success(isResend ? 'Đã gửi lại email lời mời' : 'Đã gửi email lời mời', {
         description: `Đã gửi tới ${invitation.email}.`,
       })
-      if (selectedInvitation?.id === invitationId) {
-        setSelectedInvitation(result)
-      }
       return
     }
 
-    syncSelectedInvitation(invitationId)
-    const latest = EmployeeService.getInvitationById(invitationId, user)
     toast.error(isResend ? 'Gửi lại email không thành công' : 'Gửi email lời mời không thành công', {
-      description: latest?.last_send_error || 'Vui lòng kiểm tra lại cấu hình hoặc thử lại sau.',
+      description: res.error || 'Vui lòng kiểm tra lại cấu hình hoặc thử lại sau.',
     })
+  }
+
+  /** Sao chép link; nếu lời mời còn mở thì báo máy chủ là đã chia sẻ để bắt đầu tính hạn link. */
+  const copyInvitationLink = async (invitation: EmployeeInvitation) => {
+    const url = buildCandidateFormUrl(invitation)
+    if (!url) {
+      toast.info('Lời mời chưa có link. Vui lòng tải lại trang.')
+      return
+    }
+    if (SHAREABLE_STATUSES.includes(invitation.status)) {
+      const res = await updateServerInvitationStatus(invitation.id, 'mark_shared')
+      if (!res.ok) {
+        toast.error(res.error || 'Không chia sẻ được link lời mời.')
+        return
+      }
+      await refreshFromServer(invitation.id)
+    }
+    try {
+      await navigator.clipboard.writeText(url)
+    } catch {
+      toast.info(url)
+    }
+    setCopiedLink(true)
+    setTimeout(() => setCopiedLink(false), 2000)
   }
 
   const handleCopyLink = () => {
     if (!selectedInvitation) return
-    navigator.clipboard.writeText(buildCandidateFormUrl(selectedInvitation))
-    setCopiedLink(true)
-    setTimeout(() => setCopiedLink(false), 2000)
+    void copyInvitationLink(selectedInvitation)
   }
 
   const handleCopyLinkById = (invitationId: string) => {
     const invitation = EmployeeService.getInvitationById(invitationId, user)
     if (!invitation) return
-    navigator.clipboard.writeText(buildCandidateFormUrl(invitation))
-    setCopiedLink(true)
-    setTimeout(() => setCopiedLink(false), 2000)
+    void copyInvitationLink(invitation)
   }
 
   const pendingApprovalCount = invitations.filter((invitation) => invitation.status === 'pending_approval').length
@@ -602,6 +539,8 @@ export default function InvitationsPage() {
           </div>
         </section>
 
+        {user && ['ceo', 'hr_admin'].includes(user.role) ? <InvitationLinkSettingsCard /> : null}
+
         <section className="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(320px,1fr)]">
           <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -802,10 +741,7 @@ export default function InvitationsPage() {
             copiedLink={copiedLink}
             onClose={() => setSelectedInvitation(null)}
             onCopyLink={handleCopyLink}
-            onSendInvitation={async (invitationId, isResend) => {
-              await handleSendInvitation(invitationId, isResend)
-              syncSelectedInvitation(invitationId)
-            }}
+            onSendInvitation={handleSendInvitation}
             onApprove={handleApprove}
             onRequestRevision={handleRequestRevision}
             onReject={handleReject}

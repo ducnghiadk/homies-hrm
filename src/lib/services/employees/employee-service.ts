@@ -583,7 +583,8 @@ export class EmployeeService {
     const email_preview_snapshot = invitation.email_preview_snapshot && invitation.public_access_token
       ? invitation.email_preview_snapshot
       : this.buildInvitationEmailPreview({ ...invitation, public_access_token })
-    const official_salary = invitation.official_salary ?? getOfficialSalary(invitation.position_id)
+    // Lời mời mới (có chọn Part-time/Full-time) không tự điền lương theo chức vụ
+    const official_salary = invitation.official_salary ?? (invitation.employee_type ? undefined : getOfficialSalary(invitation.position_id))
     const probation_salary_mode = invitation.probation_salary_mode ?? 'percent_of_official'
     const send_logs = invitation.send_logs ?? (
       invitation.last_sent_at
@@ -612,7 +613,7 @@ export class EmployeeService {
       probation_policy: invitation.probation_policy ?? 'time_based',
       probation_end_date: invitation.probation_end_date,
       probation_salary_mode,
-      probation_salary_value: invitation.probation_salary_value ?? getProbationSalaryValue(official_salary, probation_salary_mode),
+      probation_salary_value: invitation.probation_salary_value ?? (official_salary ? getProbationSalaryValue(official_salary, probation_salary_mode) : undefined),
       auto_complete_probation: invitation.auto_complete_probation ?? false,
       public_access_token,
       send_status: invitation.send_status ?? 'not_sent',
@@ -1411,6 +1412,14 @@ export class EmployeeService {
     if (typeof window !== 'undefined') {
       localStorage.setItem(INVITATIONS_KEY, JSON.stringify(data))
     }
+  }
+
+  /**
+   * Thay danh sách lời mời trên trình duyệt bằng bản đọc từ máy chủ (nguồn chính).
+   * Trình duyệt chỉ còn là bản sao để hiển thị.
+   */
+  static replaceInvitationsFromServer(data: EmployeeInvitation[]) {
+    this.saveInvitationsDb(data.map(invitation => this.normalizeInvitation(invitation)))
   }
  
   // Lấy danh sách invitations (theo role - HR/Admin thay tat ca, manager chi store minh)

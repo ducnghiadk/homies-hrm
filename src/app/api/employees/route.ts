@@ -12,6 +12,7 @@ import {
 } from '@/lib/server/auth-helper'
 import { isIposModuleEnabled } from '@/lib/server/data-mode'
 import { fetchIposEmployees, type MappedIposEmployee } from '@/lib/services/ipos/ipos-cloud-client'
+import { resolveEmploymentType, sanitizePayrollProfilePatch } from '@/lib/payroll/server-employee-payroll'
 
 export async function GET(req: NextRequest) {
   try {
@@ -139,7 +140,7 @@ const BASIC_FIELDS = [
   'status', 'account_status', 'department_name',
 ]
 const CONTACT_FIELDS = ['email', 'phone', 'hire_date', 'uniform_size', 'health_cert_expiry']
-const PAY_FIELDS = ['base_salary', 'hourly_rate']
+const PAY_FIELDS = ['base_salary', 'hourly_rate', 'employee_type']
 
 function pick(source: Record<string, unknown>, fields: string[]) {
   const out: Record<string, unknown> = {}
@@ -176,7 +177,7 @@ const MANAGER_WRITABLE_FIELDS = [
 ]
 const ADMIN_ONLY_FIELDS = [
   'base_salary', 'hourly_rate', 'bank_name', 'bank_account_no', 'bank_account_holder',
-  'id_card_front_url', 'id_card_back_url',
+  'id_card_front_url', 'id_card_back_url', 'employee_type',
 ]
 const MANAGER_ASSIGNABLE_ROLES = ['employee', 'shift_leader']
 const VALID_ROLES = ['ceo', 'hr_admin', 'store_manager', 'area_manager', 'shift_leader', 'employee']
@@ -210,6 +211,19 @@ function applyEmployeeWrite(
   const allowed = isAdmin ? [...MANAGER_WRITABLE_FIELDS, ...ADMIN_ONLY_FIELDS] : MANAGER_WRITABLE_FIELDS
   const patch = pick(item, allowed)
 
+  if (isAdmin) {
+    // Thuế / bảo hiểm riêng: kiểm tra giá trị, ô để trống (null) = xóa giá trị cũ
+    Object.assign(patch, sanitizePayrollProfilePatch(item))
+    if (patch.employee_type !== undefined && patch.employee_type !== 'part_time' && patch.employee_type !== 'full_time') {
+      delete patch.employee_type
+    }
+    for (const field of ['base_salary', 'hourly_rate'] as const) {
+      if (patch[field] !== undefined && !(typeof patch[field] === 'number' && Number.isFinite(patch[field]) && (patch[field] as number) >= 0)) {
+        delete patch[field]
+      }
+    }
+  }
+
   if (typeof patch.email === 'string') patch.email = patch.email.trim().toLowerCase()
   if (patch.phone !== undefined) patch.phone = String(patch.phone).trim()
 
@@ -235,7 +249,16 @@ function applyEmployeeWrite(
       if (!MANAGER_ASSIGNABLE_ROLES.includes(current.role)) delete patch.role
       if (patch.store_id !== undefined && !canAccessStore(user, String(patch.store_id))) delete patch.store_id
     }
-    const updated: ServerEmployee = { ...current, ...(patch as Partial<ServerEmployee>), id: current.id }
+    // Hồ sơ nhân sự gửi "Lương" chung: bán thời gian là đơn giá giờ, toàn thời gian là lương tháng
+    const officialSalary = Number(item.official_salary)
+    if (isAdmin && Number.isFinite(officialSalary) && officialSalary > 0 && patch.base_salary === undefined && patch.hourly_rate === undefined) {
+      const type = resolveEmploymentType({ employee_type: patch.employee_type ?? current.employee_type, base_salary: current.base_salary })
+      if (type === 'part_time') patch.hourly_rate = officialSalary
+      else patch.base_salary = officialSalary
+    }
+    const merged: Record<string, unknown> = { ...current, ...patch, id: current.id }
+    for (const key of Object.keys(merged)) if (merged[key] === null) delete merged[key]
+    const updated = merged as unknown as ServerEmployee
     db.employees[existingIndex] = updated
     return { ok: true, employee: updated, created: false }
   }
@@ -276,6 +299,10 @@ function applyEmployeeWrite(
     bank_account_holder: patch.bank_account_holder as string | undefined,
     id_card_front_url: patch.id_card_front_url as string | undefined,
     id_card_back_url: patch.id_card_back_url as string | undefined,
+    employee_type: patch.employee_type as ServerEmployee['employee_type'],
+  }
+  for (const [key, value] of Object.entries(sanitizePayrollProfilePatch(patch))) {
+    if (value !== null) (created as unknown as Record<string, unknown>)[key] = value
   }
   db.employees.push(created)
   return { ok: true, employee: created, created: true }

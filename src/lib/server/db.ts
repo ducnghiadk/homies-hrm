@@ -1,5 +1,8 @@
 import type { PitSettings } from '@/lib/payroll/pit'
+import type { PayslipState } from '@/lib/payroll/payslip-state'
+import type { PaymentLedgerTransaction } from '@/lib/payroll-payment-ledger'
 import type { OperationSettings } from '@/lib/attendance/operation-settings'
+import type { InvitationSettings } from '@/lib/invitations/invitation-settings'
 import type { CareerPathSettings } from '@/lib/career-path/settings'
 import type { CareerPlacement, CareerGradeHistoryEntry } from '@/lib/career-path/placement'
 import type { SkillAssessmentEntry } from '@/lib/career-path/assessment'
@@ -84,6 +87,16 @@ export interface ServerEmployee {
   id_card_front_url?: string
   id_card_back_url?: string
   health_cert_expiry?: string
+  /** Bán thời gian (lương theo giờ) hay toàn thời gian (lương tháng); lấy từ lời mời khi duyệt. */
+  employee_type?: 'part_time' | 'full_time'
+  /** Thuế / bảo hiểm riêng từng người (CEO nhập trong hồ sơ). Để trống = theo Cài đặt lương. */
+  has_insurance?: boolean
+  dependents_count?: number
+  pit_contract_term?: 'khong_hop_dong' | 'duoi_3_thang' | 'tu_3_thang'
+  pit_commitment_08?: boolean
+  insurance_salary?: number
+  contract_insurance_allowances?: number
+  weekly_rest_days?: number[]
 }
 
 export interface ServerShiftTemplate {
@@ -278,6 +291,10 @@ export interface ServerSalarySlip {
   needs_recalculation?: boolean
   updated_by?: string
   updated_at?: string
+  /** Số chốt khi khóa sổ: tổng lương trước khấu trừ, bảo hiểm, thuế TNCN. */
+  gross_salary?: number
+  insurance?: number
+  tax?: number
 }
 
 export interface ServerViolationIncident {
@@ -335,11 +352,22 @@ export interface ServerRequest {
   reason: string
   amount?: number
   date?: string
-  status: 'PENDING' | 'APPROVED' | 'REJECTED'
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED'
   created_at: string
   approved_by?: string
   approved_at?: string
   notes?: string
+  // Đơn nghỉ phép (Đợt 3: trước đây lưu thẳng bảng Supabase `don_tu` từ trình duyệt)
+  leave_type?: string
+  start_date?: string
+  end_date?: string
+  days?: number
+  is_half_day?: boolean
+  half_day_period?: 'morning' | 'afternoon'
+  document_url?: string
+  approver_id?: string
+  approver_comment?: string
+  updated_at?: string
 }
 
 export interface ServerInvitation {
@@ -351,7 +379,34 @@ export interface ServerInvitation {
   store_id: string
   position_id: string
   role: 'employee' | 'shift_leader'
-  status: 'pending' | 'submitted' | 'approved' | 'rejected'
+  /**
+   * pending = đã tạo, chưa gửi email; sent = đã gửi link; submitted = ứng viên đã nộp;
+   * needs_revision = yêu cầu bổ sung; approved / rejected / cancelled = đã xử lý xong.
+   */
+  status: 'pending' | 'sent' | 'submitted' | 'needs_revision' | 'approved' | 'rejected' | 'cancelled'
+  /** Bán thời gian (nhập lương giờ) hay toàn thời gian (nhập lương tháng). Bắt buộc khi tạo lời mời mới. */
+  employee_type?: 'part_time' | 'full_time'
+  kpi_salary?: number
+  is_probationary?: boolean
+  probation_end_date?: string
+  probation_salary_mode?: 'fixed_amount' | 'percent_of_official'
+  probation_salary_value?: number
+  invited_by?: string
+  /** Hạn dùng link (ISO). Trống = không hết hạn. Tính từ lần gửi email gần nhất theo Cài đặt lời mời. */
+  expires_at?: string
+  revision_request_note?: string
+  rejected_at?: string
+  cancelled_at?: string
+  confirmed_employee_id?: string
+  email_subject?: string
+  email_personal_note?: string
+  email_deadline?: string
+  email_support_name?: string
+  email_support_info?: string
+  send_status?: 'not_sent' | 'sent_success' | 'sent_failed'
+  send_attempt_count?: number
+  last_sent_at?: string
+  last_send_error?: string
   // --- 5 TRƯỜNG F&B MỚI BỔ SUNG ---
   uniform_size?: 'S' | 'M' | 'L' | 'XL' | 'XXL'
   shirt_size?: string
@@ -643,8 +698,14 @@ export interface ServerDatabaseSchema {
   attendance: ServerAttendanceLog[]
   requests?: ServerRequest[]
   invitations?: ServerInvitation[]
+  /** Cài đặt lời mời nhân viên: hạn dùng link, quyền mời/duyệt của quản lý. */
+  invitation_settings?: InvitationSettings
   payroll_summaries: ServerPayrollSummary[]
   salary_slips: ServerSalarySlip[]
+  /** Trạng thái gửi phiếu lương và tổng phiếu cộng/trừ tiền theo kỳ (thay bảng Supabase `phieu_luong`). */
+  payroll_payslip_states?: PayslipState[]
+  /** Sổ thanh toán lương chỉ ghi thêm (thanh toán / hoàn tác). */
+  payroll_payments?: PaymentLedgerTransaction[]
   contracts?: ServerContract[]
   incidents?: ServerViolationIncident[]
   bsc_targets?: ServerBscTarget[]
