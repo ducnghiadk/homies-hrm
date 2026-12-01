@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { requireAuth, MANAGER_ROLES } from '@/lib/server/auth-helper'
+import { randomBytes } from 'crypto'
+import { requireAuth, MANAGER_ROLES, canAccessStore } from '@/lib/server/auth-helper'
 import { getServerDb, saveServerDb, ServerInvitation } from '@/lib/server/db'
 
 export async function GET(req: NextRequest) {
@@ -11,7 +12,8 @@ export async function GET(req: NextRequest) {
     const status = searchParams.get('status')
 
     const db = await getServerDb()
-    let list = db.invitations || []
+    // Quản lý cửa hàng chỉ thấy lời mời của chi nhánh mình
+    let list = (db.invitations || []).filter((item) => canAccessStore(gate.user, item.store_id))
 
     if (storeId) {
       list = list.filter((item) => item.store_id === storeId)
@@ -64,9 +66,16 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    const token = `inv_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`
-    const nextNum = (db.invitations.length + 1).toString().padStart(3, '0')
-    const id = `inv-${nextNum}`
+    if (!canAccessStore(gate.user, store_id)) {
+      return NextResponse.json(
+        { success: false, error: 'Bạn không có quyền mời nhân sự cho chi nhánh này' },
+        { status: 403 }
+      )
+    }
+
+    // Mã link ngẫu nhiên khó đoán; id không còn đánh số liên tiếp để tránh trùng
+    const token = `inv_${randomBytes(24).toString('base64url')}`
+    const id = `inv-${Date.now().toString(36)}-${randomBytes(3).toString('hex')}`
 
     const newInvitation: ServerInvitation = {
       id,

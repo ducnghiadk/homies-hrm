@@ -1,5 +1,11 @@
 # Known Issues - Các lỗi đã biết
 
+- Đã fix 2026-12-01 (Link mời nhân viên — lỗ hổng bảo mật và duyệt hồ sơ):
+  1) Nguyên nhân: trang điền hồ sơ công khai tìm lời mời bằng cả mã link lẫn số thứ tự (`inv-001`, `inv-002`…) nên người ngoài đoán số là xem được và sửa được CCCD, tài khoản ngân hàng, ảnh giấy tờ của ứng viên; mã link sinh bằng `Math.random`; ứng viên tự đổi được email lúc nộp; lời mời đã hủy vẫn nộp được; nút duyệt cho duyệt cả khi ứng viên chưa nộp, không kiểm tra trùng email/số điện thoại với nhân viên đang có, tự gán chi nhánh `store-001` và mức lương đoán (6,6 triệu / 7,5 triệu / 25.000đ/giờ); quản lý cửa hàng thấy, mời và duyệt được cho chi nhánh khác.
+  2) Cách giải quyết: trang công khai chỉ nhận đúng mã link; mã link ngẫu nhiên an toàn (`crypto.randomBytes`), id lời mời không còn đánh số liên tiếp; giữ email do quản lý nhập; chặn nộp/mở lời mời đã hủy; chỉ duyệt khi trạng thái "đã nộp", có chi nhánh, không trùng email/số điện thoại (trả 409); chưa nhập lương thì để 0 (bảng lương báo thiếu đơn giá); quản lý cửa hàng chỉ thấy/mời/duyệt trong chi nhánh mình (`canAccessStore`). Không đổi cách tính lương.
+  3) Còn lại (chờ quyết định): trang tạo lời mời vẫn lưu trên trình duyệt nên email gửi đi chứa link `?id=` không mở được hồ sơ thật; nhân viên duyệt trên máy chủ và bảng lương đọc 2 danh sách khác nhau; 28 bảng Supabase còn mở quyền cho mọi người. Xem báo cáo audit 2026-12-01.
+  4) File liên quan: `src/app/api/invitations/route.ts`, `src/app/api/invitations/form/route.ts`, `src/app/api/invitations/submit/route.ts`, `src/app/api/invitations/[id]/approve/route.ts`.
+
 - Đã fix 2026-11-28 (Mẫu ca làm việc chỉ còn hiện 1 ca):
   1) Nguyên nhân: khi máy chủ chưa lưu mẫu ca nào, `/api/shifts` trả danh sách ca mặc định; nhưng lần bấm "Lưu ca" đầu tiên tạo danh sách mới chỉ chứa đúng ca vừa lưu, nên các ca Trưa, Tối, Cao điểm trưa biến mất. Ngoài ra trang đọc mẫu ca bỏ qua màu, mã, bật/tắt, vị trí, chi nhánh đã lưu (luôn hiện giá trị mặc định), và nút lưu gửi số giờ cố định 5,5 giờ.
   2) Cách giải quyết: lần lưu đầu giữ lại 4 ca mặc định (`ensureShiftTemplatesSeeded`); trang Mẫu ca hiện nút "Thêm lại ca mặc định" khi thiếu (CEO/HR, hành động `restore_default_templates`); đọc đúng các trường đã lưu; số giờ ca tính từ giờ bắt đầu/kết thúc. Không đổi cách tính lương, chấm công.

@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
 
     const db = await getServerDb()
     const list = db.invitations || []
-    const invitation = list.find((item) => item.token === token || item.id === token)
+    const invitation = list.find((item) => item.token === token)
 
     if (!invitation) {
       return NextResponse.json(
@@ -36,6 +36,13 @@ export async function GET(req: NextRequest) {
           status: 'approved',
           data: invitation,
         },
+        { status: 400 }
+      )
+    }
+
+    if (invitation.status === 'rejected') {
+      return NextResponse.json(
+        { success: false, error: 'Lời mời này đã bị hủy. Vui lòng liên hệ quản lý Homies để được cấp lại link mới.', status: 'rejected' },
         { status: 400 }
       )
     }

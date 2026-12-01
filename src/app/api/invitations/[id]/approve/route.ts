@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { requireAuth, MANAGER_ROLES } from '@/lib/server/auth-helper'
+import { requireAuth, MANAGER_ROLES, canAccessStore } from '@/lib/server/auth-helper'
 import { getServerDb, saveServerDb, ServerEmployee } from '@/lib/server/db'
 
 export async function POST(
@@ -18,7 +18,7 @@ export async function POST(
       db.employees = []
     }
 
-    const invIndex = db.invitations.findIndex((item) => item.id === id || item.token === id)
+    const invIndex = db.invitations.findIndex((item) => item.id === id)
     if (invIndex === -1) {
       return NextResponse.json(
         { success: false, error: 'Không tìm thấy thông tin lời mời để phê duyệt' },
@@ -32,6 +32,45 @@ export async function POST(
       return NextResponse.json(
         { success: false, error: 'Lời mời này đã được phê duyệt trước đó' },
         { status: 400 }
+      )
+    }
+
+    if (!canAccessStore(gate.user, inv.store_id)) {
+      return NextResponse.json(
+        { success: false, error: 'Bạn không có quyền duyệt lời mời của chi nhánh này' },
+        { status: 403 }
+      )
+    }
+
+    if (inv.status !== 'submitted') {
+      return NextResponse.json(
+        { success: false, error: 'Ứng viên chưa nộp hồ sơ hoặc lời mời đã bị hủy, chưa thể duyệt' },
+        { status: 400 }
+      )
+    }
+
+    if (!inv.store_id) {
+      return NextResponse.json(
+        { success: false, error: 'Lời mời chưa có chi nhánh làm việc, vui lòng bổ sung trước khi duyệt' },
+        { status: 400 }
+      )
+    }
+
+    // Chặn tạo trùng: email hoặc số điện thoại đã thuộc về một nhân viên khác
+    const normEmail = (inv.email || '').trim().toLowerCase()
+    const normPhone = (inv.phone || '').replace(/\D/g, '')
+    const duplicate = db.employees.find((emp) => {
+      const empEmail = (emp.email || '').trim().toLowerCase()
+      const empPhone = (emp.phone || '').replace(/\D/g, '')
+      return (normEmail && empEmail === normEmail) || (normPhone.length >= 9 && empPhone === normPhone)
+    })
+    if (duplicate) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Email hoặc số điện thoại đã thuộc về nhân viên ${duplicate.full_name} (${duplicate.employee_code || duplicate.id}). Vui lòng kiểm tra lại trước khi duyệt.`,
+        },
+        { status: 409 }
       )
     }
 
@@ -54,15 +93,16 @@ export async function POST(
       email: inv.email,
       password: '123456', // Mật khẩu mặc định theo yêu cầu Founder
       role: (inv.role as ServerEmployee['role']) || 'employee',
-      store_id: inv.store_id || 'store-001',
+      store_id: inv.store_id,
       position_id: inv.position_id || 'pos-pha-che',
       phone: inv.phone,
       employee_code: newCode,
       status: 'active',
       account_status: 'dang_hoat_dong',
       department_name: inv.department_name || 'Vận hành cửa hàng',
-      base_salary: inv.official_salary || (inv.role === 'shift_leader' ? 7500000 : 6600000),
-      hourly_rate: inv.hourly_rate || 25000,
+      // Không tự đặt mức lương mặc định: chưa nhập thì để 0, bảng lương sẽ báo thiếu đơn giá
+      base_salary: inv.official_salary || 0,
+      hourly_rate: inv.hourly_rate || 0,
       hire_date: inv.hire_date || new Date().toISOString().split('T')[0],
       uniform_size: inv.uniform_size,
       bank_name: inv.bank_name,
