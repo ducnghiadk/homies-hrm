@@ -87,6 +87,14 @@ export interface ServerEmployee {
   health_cert_expiry?: string
   /** Bán thời gian (lương theo giờ) hay toàn thời gian (lương tháng); lấy từ lời mời khi duyệt. */
   employee_type?: 'part_time' | 'full_time'
+  /** Thuế / bảo hiểm riêng từng người (CEO nhập trong hồ sơ). Để trống = theo Cài đặt lương. */
+  has_insurance?: boolean
+  dependents_count?: number
+  pit_contract_term?: 'khong_hop_dong' | 'duoi_3_thang' | 'tu_3_thang'
+  pit_commitment_08?: boolean
+  insurance_salary?: number
+  contract_insurance_allowances?: number
+  weekly_rest_days?: number[]
 }
 
 export interface ServerShiftTemplate {
