@@ -1,4 +1,6 @@
 import type { PitSettings } from '@/lib/payroll/pit'
+import type { PayslipState } from '@/lib/payroll/payslip-state'
+import type { PaymentLedgerTransaction } from '@/lib/payroll-payment-ledger'
 import type { OperationSettings } from '@/lib/attendance/operation-settings'
 import type { InvitationSettings } from '@/lib/invitations/invitation-settings'
 import type { CareerPathSettings } from '@/lib/career-path/settings'
@@ -289,6 +291,10 @@ export interface ServerSalarySlip {
   needs_recalculation?: boolean
   updated_by?: string
   updated_at?: string
+  /** Số chốt khi khóa sổ: tổng lương trước khấu trừ, bảo hiểm, thuế TNCN. */
+  gross_salary?: number
+  insurance?: number
+  tax?: number
 }
 
 export interface ServerViolationIncident {
@@ -685,6 +691,10 @@ export interface ServerDatabaseSchema {
   invitation_settings?: InvitationSettings
   payroll_summaries: ServerPayrollSummary[]
   salary_slips: ServerSalarySlip[]
+  /** Trạng thái gửi phiếu lương và tổng phiếu cộng/trừ tiền theo kỳ (thay bảng Supabase `phieu_luong`). */
+  payroll_payslip_states?: PayslipState[]
+  /** Sổ thanh toán lương chỉ ghi thêm (thanh toán / hoàn tác). */
+  payroll_payments?: PaymentLedgerTransaction[]
   contracts?: ServerContract[]
   incidents?: ServerViolationIncident[]
   bsc_targets?: ServerBscTarget[]

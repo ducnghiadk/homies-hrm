@@ -1,147 +1,103 @@
-import { supabase } from '@/lib/supabase'
 import { PAYROLL_PERIOD_STATUS } from '@/lib/payroll/payroll-status'
+import type { PayrollLockRow } from '@/lib/payroll/payroll-lock'
 
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
-const DEFAULT_ORG_ID = 'a0000000-0000-0000-0000-000000000001'
+/**
+ * Kỳ lương (khóa sổ / mở khóa) đọc và ghi qua máy chủ (/api/payroll, /api/payroll/lock).
+ * Trước đây trình duyệt ghi thẳng vào bảng Supabase `ky_luong` / `phieu_luong` (đang mở quyền cho mọi người);
+ * nay máy chủ là nơi lưu duy nhất để có thể đóng quyền các bảng đó.
+ */
 
-function resolveOrgId(customOrgId?: string): string {
-  if (customOrgId && UUID_PATTERN.test(customOrgId)) return customOrgId
-  return DEFAULT_ORG_ID
+function toPeriod(thang: number, nam: number): string {
+  return `${nam}-${String(thang).padStart(2, '0')}`
+}
+
+function num(value: unknown): number {
+  const n = Number(value ?? 0)
+  return Number.isFinite(n) ? n : 0
+}
+
+async function readError(res: Response, fallback: string): Promise<string> {
+  const data = await res.json().catch(() => null)
+  return (data && typeof data.error === 'string' && data.error) || fallback
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function toLockRow(r: any): PayrollLockRow {
+  return {
+    employee_id: String(r.employee_id || ''),
+    employee_name: r.employee_name || '',
+    employee_code: r.employee_code || '',
+    position: r.position || '',
+    store_id: r.store_id || undefined,
+    work_days: num(r.work_days),
+    total_hours: num(r.total_hours),
+    standard_days: num(r.standard_days),
+    base_salary: num(r.base_salary),
+    total_allowances: num(r.total_allowances),
+    total_bonuses: num(r.total_bonuses),
+    total_deductions: num(r.total_deductions),
+    late_deduction: num(r.late_deduction),
+    gross_salary: num(r.gross_salary),
+    total_insurance: num(r.total_insurance),
+    tax: num(r.tax),
+    net_salary: num(r.net_salary),
+  }
 }
 
 export const payrollPeriodAdapter = {
-  async fetchPayrollPeriod(thang: number, nam: number, orgId?: string) {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  async fetchPayrollPeriod(thang: number, nam: number, _orgId?: string) {
+    const period = toPeriod(thang, nam)
     try {
-      const activeOrgId = resolveOrgId(orgId)
-      const { data, error } = await supabase
-        .from('ky_luong')
-        .select('*')
-        .eq('thang', thang)
-        .eq('nam', nam)
-        .eq('to_chuc_id', activeOrgId)
-        .maybeSingle()
-
-      if (error) {
-        console.error('[payrollPeriodAdapter] Error fetching payroll period:', error)
-        return null
-      }
-      return data
+      const res = await fetch(`/api/payroll?period=${period}`, { cache: 'no-store' })
+      if (!res.ok) return null
+      const data = await res.json()
+      const slips: Array<{ status?: string }> = Array.isArray(data?.salary_slips) ? data.salary_slips : []
+      const locked = (Array.isArray(data?.summaries)
+        && data.summaries.some((s: { status?: string }) => s.status === 'locked'))
+        || (slips.length > 0 && slips.every(s => s.status === 'locked'))
+      return locked ? { id: period, thang, nam, trang_thai: PAYROLL_PERIOD_STATUS.CONFIRMED } : null
     } catch (err) {
-      console.error('[payrollPeriodAdapter] Exception fetching payroll period:', err)
+      console.error('[payrollPeriodAdapter] Lỗi đọc kỳ lương từ máy chủ:', err)
       return null
     }
   },
 
-  async savePayrollPeriod(thang: number, nam: number, results: any[], policySnapshot: any, orgId?: string) {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars
+  async savePayrollPeriod(thang: number, nam: number, results: any[], _policySnapshot?: any, _orgId?: string) {
     try {
-      const activeOrgId = resolveOrgId(orgId)
-      // 1. Upsert ky_luong
-      const kyLuongPayload = {
-        to_chuc_id: activeOrgId,
-        thang,
-        nam,
-        trang_thai: PAYROLL_PERIOD_STATUS.CONFIRMED,
-        // Optional: Assuming we need to store total gross/net, we could calculate it or pass it.
-        // For this task, we will just set the necessary fields.
-      }
-      
-      const { data: kyLuong, error: kyLuongError } = await supabase
-        .from('ky_luong')
-        .upsert([kyLuongPayload], { onConflict: 'to_chuc_id, nam, thang' })
-        .select()
-        .single()
-
-      if (kyLuongError || !kyLuong) {
-        console.error('[payrollPeriodAdapter] Error saving ky_luong:', kyLuongError)
-        return { success: false, error: kyLuongError?.message || 'Lỗi lưu kỳ lương' }
-      }
-
-      // 2. Map and Upsert phieu_luong
-      // Only map columns that actually exist in the schema
-      const slipsPayload = results.map(r => ({
-        ky_luong_id: kyLuong.id,
-        nhan_vien_id: r.employee_id,
-        bo_phan: r.department || null,
-        level: r.level || null,
-        loai_nhan_vien: r.employee_type || null,
-        luong_co_ban: r.base_salary || 0,
-        so_ca: r.work_days || 0, // Using work_days as so_ca based on context
-        tong_so_gio: r.total_hours || 0,
-        so_gio_thuong: r.regular_hours || 0,
-        so_gio_tang_ca: r.overtime_hours || 0,
-        tong_so_cong: r.total_days || 0,
-        so_cong_thuong: r.regular_days || 0,
-        so_cong_tang_ca: r.ot_days || 0,
-        tien_tang_ca: r.overtime_amount || 0,
-        luong_theo_gio: r.base_earned || 0,
-        tong_phu_cap: r.total_allowances || 0,
-        tong_phieu_cong: r.total_bonuses || 0,
-        tong_phat: r.late_deduction || 0, // Just an approximation, not all deductions are mapped precisely in this quick adapter
-        tong_phieu_tru: r.total_other_deductions || 0,
-        luong_kpi: r.kpi_salary || 0,
-        tien_cong_doan: r.union_fee || 0,
-        tong_luong: r.gross_salary || 0,
-        hoan_giu_luong: r.return_hold_salary || 0,
-        giu_luong: r.hold_salary || 0,
-        ung_luong: r.advance_deduction || 0,
-        luong_thuc_nhan: r.net_salary || 0,
-        lam_tron: 0,
-        trang_thai: 'chua_gui_phieu_luong'
-      }))
-
-      const { error: phieuError } = await supabase
-        .from('phieu_luong')
-        .upsert(slipsPayload, { onConflict: 'ky_luong_id, nhan_vien_id' })
-
-      if (phieuError) {
-        console.error('[payrollPeriodAdapter] Error saving phieu_luong:', phieuError)
-        return { success: false, error: phieuError.message }
-      }
-
+      const res = await fetch('/api/payroll/lock', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ period: toPeriod(thang, nam), rows: (results || []).map(toLockRow) }),
+      })
+      if (!res.ok) return { success: false, error: await readError(res, 'Lỗi khóa sổ kỳ lương') }
       return { success: true }
     } catch (err) {
-      console.error('[payrollPeriodAdapter] Exception saving payroll period:', err)
-      return { success: false, error: String(err) }
+      console.error('[payrollPeriodAdapter] Lỗi khóa sổ kỳ lương:', err)
+      return { success: false, error: 'Không kết nối được máy chủ' }
     }
   },
 
-  async fetchPayrollSlips(kyLuongId: string) {
-    try {
-      const { data, error } = await supabase
-        .from('phieu_luong')
-        .select('*')
-        .eq('ky_luong_id', kyLuongId)
-
-      if (error) {
-        console.error('[payrollPeriodAdapter] Error fetching payroll slips:', error)
-        return []
-      }
-      return data || []
-    } catch (err) {
-      console.error('[payrollPeriodAdapter] Exception fetching payroll slips:', err)
-      return []
-    }
+  /** Phiếu đã chốt được trang Bảng lương đọc trực tiếp qua /api/payroll; giữ hàm để tương thích. */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  async fetchPayrollSlips(_kyLuongId: string) {
+    return []
   },
 
-  async unlockPayrollPeriod(thang: number, nam: number, orgId?: string) {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  async unlockPayrollPeriod(thang: number, nam: number, _orgId?: string) {
     try {
-      const activeOrgId = resolveOrgId(orgId)
-      const { error } = await supabase
-        .from('ky_luong')
-        .update({ trang_thai: PAYROLL_PERIOD_STATUS.DRAFT })
-        .eq('thang', thang)
-        .eq('nam', nam)
-        .eq('to_chuc_id', activeOrgId)
-
-      if (error) {
-        console.error('[payrollPeriodAdapter] Error unlocking ky_luong:', error)
-        return { success: false, error: error.message }
-      }
+      const res = await fetch('/api/payroll/lock', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ period: toPeriod(thang, nam), action: 'unlock' }),
+      })
+      if (!res.ok) return { success: false, error: await readError(res, 'Lỗi mở khóa kỳ lương') }
       return { success: true }
     } catch (err) {
-      console.error('[payrollPeriodAdapter] Exception unlocking payroll period:', err)
-      return { success: false, error: String(err) }
+      console.error('[payrollPeriodAdapter] Lỗi mở khóa kỳ lương:', err)
+      return { success: false, error: 'Không kết nối được máy chủ' }
     }
-  }
+  },
 }
-
