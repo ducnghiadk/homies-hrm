@@ -74,6 +74,10 @@ Muc tieu: vao dung diem sua, giam doc full file, giam token.
   + `src/lib/kpi/server-kpi-repository.ts`: kho KPI/danh gia dong nghiep phia trinh duyet goi 2 API tren; `src/lib/kpi/starter-draft.ts`: ban nhap KPI dau tien de trong; `src/components/kpi/KpiServerSetupPanel.tsx`: man bat dau/chuyen du lieu cu tai `/kpi/settings`.
   + `src/app/api/kpi/incidents/route.ts`: GET & POST ho so vi pham ky luat cham cong va su co van hanh dong bo giua CSDL server va So loi KPI.
   + `src/app/payroll/lock/route.ts`: POST khoa so bang luong thang (chi CEO / HR Admin).
+  + `src/app/api/payroll/lock/route.ts` + `src/lib/payroll/payroll-lock.ts` (co test): khoa so / mo khoa ky luong tren may chu (thay bang Supabase `ky_luong`).
+  + `src/app/api/payroll/payslip-state/route.ts` + `src/lib/payroll/payslip-state.ts` (co test): trang thai phieu luong, phieu cong/tru, xac nhan & hoan tac thanh toan tren may chu.
+  + `src/lib/adapters/repository-config.ts`: trinh duyet khong doc/ghi thang Supabase; moi du lieu di qua `/api/*`. Tep dong quyen: `supabase/migrations/20261201_rls_lockdown_part_a_unused_tables.sql`, `..._part_b_app_tables.sql`.
+  + `/api/requests` nay luu ca don nghi phep (loai nghi, ngay, nua ngay, giay to) va thao tac huy don; `src/lib/adapters/leave-adapter.ts` chi goi may chu.
   + `src/app/checkin/kiosk/page.tsx`: man hinh Kiosk QR Code dong full-screen quay bar.
   + `src/app/stores/page.tsx`: quan ly danh sach 2 co so Homies (HBP & 429) kem toa do GPS va ban kinh.
   + `src/components/scheduling/MobileQuickAssignDrawer.tsx`: nut bam noi va modal gan ca nhanh 1-cham tren Mobile.

@@ -352,11 +352,22 @@ export interface ServerRequest {
   reason: string
   amount?: number
   date?: string
-  status: 'PENDING' | 'APPROVED' | 'REJECTED'
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED'
   created_at: string
   approved_by?: string
   approved_at?: string
   notes?: string
+  // Đơn nghỉ phép (Đợt 3: trước đây lưu thẳng bảng Supabase `don_tu` từ trình duyệt)
+  leave_type?: string
+  start_date?: string
+  end_date?: string
+  days?: number
+  is_half_day?: boolean
+  half_day_period?: 'morning' | 'afternoon'
+  document_url?: string
+  approver_id?: string
+  approver_comment?: string
+  updated_at?: string
 }
 
 export interface ServerInvitation {
