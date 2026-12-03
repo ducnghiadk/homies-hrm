@@ -9,6 +9,7 @@ import { mockOrg, mockStores, type Store } from '@/lib/mock-data'
 import { storeAdapter } from '@/lib/adapters'
 import { OrganizationGeneralTab } from '@/components/settings/OrganizationGeneralTab'
 import { VIETNAM_PROVINCES } from '@/lib/data/vietnam-locations'
+import { extractCoordinates, findFirstUrl } from '@/lib/geo/maps-link'
 import {
   Building2,
   Store as StoreIcon,
@@ -81,6 +82,8 @@ function OrganizationSettingsContent() {
 
   // Loading states for GPS
   const [isLocating, setIsLocating] = useState(false)
+  const [isResolvingLink, setIsResolvingLink] = useState(false)
+  const [coordError, setCoordError] = useState<string | null>(null)
 
   // Toast
   const [toastMessage, setToastMessage] = useState<string | null>(null)
@@ -274,54 +277,122 @@ function OrganizationSettingsContent() {
     }))
   }
 
-  // Smart Helper: Parse Google Maps link or raw coordinates (e.g. 10.825123, 106.764512)
-  const handleParseGmapsInput = (inputVal?: string) => {
-    const text = inputVal !== undefined ? inputVal : gmapsInput
-    if (!text.trim()) {
-      alert('Vui lòng dán link Google Maps hoặc tọa độ (VD: 10.825123, 106.764512)')
+  const applyCoordinates = (lat: number, lng: number, source: string) => {
+    setStoreForm(prev => ({ ...prev, latitude: lat, longitude: lng }))
+    setAutoCoordStatus(`📌 Đã cập nhật ${source}: ${lat}, ${lng}`)
+    setCoordError(null)
+    showToast(`📌 Đã cập nhật tọa độ: ${lat}, ${lng}`)
+  }
+
+  // Đọc tọa độ từ link Google Maps (kể cả link rút gọn maps.app.goo.gl) hoặc chữ "10.82, 106.76"
+  // silent = true: đang gõ/dán, chỉ cập nhật khi đọc được, không báo lỗi.
+  const handleParseGmapsInput = async (inputVal?: string, silent = false) => {
+    const text = (inputVal !== undefined ? inputVal : gmapsInput).trim()
+    if (!text) {
+      if (!silent) setCoordError('Vui lòng dán link Google Maps hoặc tọa độ (VD: 10.825123, 106.764512).')
       return
     }
 
-    // Regex match latitude and longitude numbers in URL or text string
-    const match = text.match(/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/)
-    if (match && match[1] && match[2]) {
-      const lat = Number(parseFloat(match[1]).toFixed(6))
-      const lng = Number(parseFloat(match[2]).toFixed(6))
+    const direct = extractCoordinates(text)
+    if (direct) {
+      applyCoordinates(direct.lat, direct.lng, 'từ Google Maps')
+      return
+    }
 
-      setStoreForm(prev => ({ ...prev, latitude: lat, longitude: lng }))
-      setAutoCoordStatus(`📌 Đã cập nhật từ Google Maps: ${lat}, ${lng}`)
-      showToast(`📌 Đã cập nhật tọa độ Google Maps: ${lat}, ${lng}`)
-    } else {
-      alert(
-        'Không tìm thấy con số tọa độ trong nội dung đã dán. Vui lòng copy đường link đầy đủ của Google Maps hoặc gõ trực tiếp dạng: 10.825123, 106.764512'
-      )
+    const link = findFirstUrl(text)
+    if (!link) {
+      if (!silent) {
+        setCoordError(
+          'Không thấy tọa độ trong nội dung đã dán. Hãy dán link Google Maps hoặc gõ dạng: 10.825123, 106.764512'
+        )
+      }
+      return
+    }
+
+    // Link rút gọn: nhờ máy chủ mở link để lấy tọa độ
+    setIsResolvingLink(true)
+    setCoordError(null)
+    try {
+      const res = await fetch('/api/maps/resolve', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ url: link }),
+      })
+      const json = await res.json().catch(() => null)
+      if (res.ok && json?.success && json.data) {
+        applyCoordinates(Number(json.data.lat), Number(json.data.lng), 'từ link Google Maps')
+      } else {
+        setCoordError(
+          json?.error ||
+            'Không đọc được tọa độ từ link này. Mở Google Maps, nhấn giữ đúng vị trí quán, chép dãy số tọa độ rồi dán vào đây.'
+        )
+      }
+    } catch {
+      setCoordError('Không kết nối được máy chủ để đọc link. Vui lòng thử lại hoặc nhập tọa độ thủ công.')
+    } finally {
+      setIsResolvingLink(false)
     }
   }
 
-  // Smart Helper: Get Current Device GPS Location
+  // Lấy vị trí GPS của điện thoại (phải đứng tại quán khi bấm)
   const handleGetCurrentLocation = () => {
+    setCoordError(null)
     if (typeof window === 'undefined' || !navigator.geolocation) {
-      alert('Trình duyệt không hỗ trợ định vị GPS')
+      setCoordError('Trình duyệt này không hỗ trợ định vị GPS. Hãy dán link Google Maps hoặc nhập tọa độ thủ công.')
+      return
+    }
+    if (!window.isSecureContext) {
+      setCoordError('Chỉ lấy được GPS khi mở trang bằng https://. Hãy mở đúng địa chỉ https://homies-hrm.vercel.app.')
       return
     }
     setIsLocating(true)
-    navigator.geolocation.getCurrentPosition(
-      pos => {
-        setIsLocating(false)
-        const lat = Number(pos.coords.latitude.toFixed(6))
-        const lng = Number(pos.coords.longitude.toFixed(6))
-        setStoreForm(prev => ({ ...prev, latitude: lat, longitude: lng }))
-        setAutoCoordStatus('Đã lấy tọa độ GPS chính xác vị trí thực tế!')
-        showToast('📍 Đã lấy tọa độ GPS thực tế!')
-      },
-      err => {
-        setIsLocating(false)
-        console.warn('Geolocation error:', err)
-        alert(
-          'Không thể lấy vị trí GPS. Vui lòng cho phép quyền truy cập vị trí trên trình duyệt hoặc nhập tọa độ thủ công.'
+
+    const onSuccess = (pos: GeolocationPosition) => {
+      setIsLocating(false)
+      const lat = Number(pos.coords.latitude.toFixed(6))
+      const lng = Number(pos.coords.longitude.toFixed(6))
+      const accuracy = Math.round(pos.coords.accuracy || 0)
+      setStoreForm(prev => ({ ...prev, latitude: lat, longitude: lng }))
+      setAutoCoordStatus(
+        accuracy > 0
+          ? `Đã lấy tọa độ GPS (sai số khoảng ${accuracy} m): ${lat}, ${lng}`
+          : `Đã lấy tọa độ GPS: ${lat}, ${lng}`
+      )
+      showToast('📍 Đã lấy tọa độ GPS thực tế!')
+    }
+
+    const explain = (err: GeolocationPositionError) => {
+      setIsLocating(false)
+      console.warn('Geolocation error:', err.code, err.message)
+      if (err.code === 1) {
+        setCoordError(
+          'Điện thoại đang chặn quyền vị trí. Trên iPhone: vào Cài đặt > Quyền riêng tư & Bảo mật > Dịch vụ định vị: bật lên; ' +
+            'kéo xuống chọn trình duyệt đang dùng (Safari hoặc Chrome) > chọn "Khi dùng ứng dụng" và bật "Vị trí chính xác". ' +
+            'Với Safari, vào Cài đặt > Safari > Vị trí > chọn "Hỏi" hoặc "Cho phép". Sau đó tải lại trang và bấm lại.'
         )
+      } else if (err.code === 3) {
+        setCoordError('Chờ GPS quá lâu. Hãy ra gần cửa/ngoài trời, bật Wi-Fi để định vị nhanh hơn rồi bấm lại.')
+      } else {
+        setCoordError('Điện thoại chưa xác định được vị trí. Hãy bật Dịch vụ định vị, bật Wi-Fi rồi bấm lại.')
+      }
+    }
+
+    // Lần 1: GPS chính xác. Nếu hết giờ / chưa có tín hiệu thì thử lại kiểu nhanh (Wi-Fi, trạm phát sóng).
+    navigator.geolocation.getCurrentPosition(
+      onSuccess,
+      err => {
+        if (err.code === 1) {
+          explain(err)
+          return
+        }
+        navigator.geolocation.getCurrentPosition(onSuccess, explain, {
+          enableHighAccuracy: false,
+          timeout: 20000,
+          maximumAge: 60000,
+        })
       },
-      { enableHighAccuracy: true, timeout: 10000 }
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
     )
   }
 
@@ -720,6 +791,12 @@ function OrganizationSettingsContent() {
                   </button>
                 </div>
 
+                {coordError && (
+                  <div className="text-[11px] font-semibold text-[#B42318] bg-[#FEE4E2] px-2.5 py-1.5 rounded-lg leading-relaxed">
+                    {coordError}
+                  </div>
+                )}
+
                 {/* Auto coordinate status indicator */}
                 {autoCoordStatus && (
                   <div className="text-[11px] font-semibold text-[#107C41] bg-[#DDF4EC] px-2.5 py-1 rounded-lg flex items-center gap-1">
@@ -741,17 +818,18 @@ function OrganizationSettingsContent() {
                       onChange={e => {
                         setGmapsInput(e.target.value)
                         if (e.target.value.includes('http') || e.target.value.includes(',')) {
-                          handleParseGmapsInput(e.target.value)
+                          void handleParseGmapsInput(e.target.value, true)
                         }
                       }}
                       className="flex-1 bg-vanilla-50 border border-gray-200 rounded-lg px-2.5 py-1.5 text-xs text-[#001D3D] outline-none focus:ring-1 focus:ring-[#2F6FA8]"
                     />
                     <button
                       type="button"
-                      onClick={() => handleParseGmapsInput()}
-                      className="px-2.5 py-1.5 bg-[#E6F0FA] text-[#2F6FA8] hover:bg-[#2F6FA8] hover:text-white rounded-lg text-xs font-bold shrink-0 transition-colors"
+                      onClick={() => void handleParseGmapsInput()}
+                      disabled={isResolvingLink}
+                      className="px-2.5 py-1.5 bg-[#E6F0FA] text-[#2F6FA8] hover:bg-[#2F6FA8] hover:text-white rounded-lg text-xs font-bold shrink-0 transition-colors disabled:opacity-50"
                     >
-                      📌 Cập nhật
+                      {isResolvingLink ? 'Đang đọc link...' : '📌 Cập nhật'}
                     </button>
                   </div>
                 </div>

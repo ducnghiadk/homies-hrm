@@ -29,6 +29,7 @@ Muc tieu: vao dung diem sua, giam doc full file, giam token.
   + `src/app/account/change-password/page.tsx`: man hinh doi mat khau lan dau dang nhap.
   + `src/app/api/stores/verify-pin/route.ts`: POST kiem tra ma PIN chi nhanh tren may chu, cap cookie httpOnly 12 gio cho cong ghi nhan su co cong khai; DELETE thoat phien PIN.
   + `src/app/api/auth/session/route.ts`: GET kiem tra nhanh phien dang nhap con hieu luc hay da het han de canh bao toan ung dung qua AppShell.
+  + `src/lib/geo/maps-link.ts` (co test) + `src/app/api/maps/resolve/route.ts`: doc toa do tu link Google Maps (ke ca link rut gon maps.app.goo.gl, may chu chi di theo link Google) cho o "Dan link" khi tao/sua chi nhanh tai `/settings/organization`.
   + `src/app/api/stores/route.ts`: GET & POST quan ly danh sach co so, toa do GPS, ban kinh check-in va ma PIN bao mat cua tung quan.
   + `src/app/api/employees/route.ts`: GET & POST/PUT danh sach 14 nhan vien that va cap nhat ho so/muc luong gio.
   + `src/app/api/schedules/route.ts`: SSOT Lich Chinh Thuc Homies (GET doc draft/published, ho tro `published_only=1` Huong A; POST `publish_week`, `unpublish_week`, `seed_from_availability`, `replace_week_draft`, `save_draft_meta`, `upsert` kem `change_reason`; DELETE `scope=draft_week` hoac dung 1 ca theo `id` / 4 khoa).
