@@ -47,3 +47,23 @@ test('tách link từ đoạn chữ app Google Maps chia sẻ', () => {
   assert.equal(findFirstUrl('Homies Milk Tea\nhttps://maps.app.goo.gl/AbCd?g_st=ic'), 'https://maps.app.goo.gl/AbCd?g_st=ic')
   assert.equal(findFirstUrl('không có link'), null)
 })
+
+test('isInVietnam loại tọa độ nước ngoài', async () => {
+  const { isInVietnam } = await import('./maps-link.ts')
+  assert.equal(isInVietnam({ lat: 10.79, lng: 106.69 }), true)
+  assert.equal(isInVietnam({ lat: 21.03, lng: 105.85 }), true)
+  assert.equal(isInVietnam({ lat: 37.42, lng: -122.08 }), false)
+  assert.equal(isInVietnam({ lat: 1.35, lng: 103.8 }), false)
+  assert.equal(isInVietnam(null), false)
+})
+
+test('extractPlaceQuery đọc tên địa điểm trong link', async () => {
+  const { extractPlaceQuery } = await import('./maps-link.ts')
+  assert.equal(
+    extractPlaceQuery('https://www.google.com/maps/place/8B+Nguy%E1%BB%85n+%C4%90%C3%ACnh+Chi%E1%BB%83u,+T%C3%A2n+%C4%90%E1%BB%8Bnh/data=!4m2!3m1!1s0x0:0x0'),
+    '8B Nguyễn Đình Chiểu, Tân Định'
+  )
+  assert.equal(extractPlaceQuery('https://maps.google.com/?q=8B+Nguyễn+Đình+Chiểu'), '8B Nguyễn Đình Chiểu')
+  assert.equal(extractPlaceQuery('https://maps.google.com/?q=10.8,106.7'), null)
+  assert.equal(extractPlaceQuery('https://www.google.com/maps/@10.8,106.7,15z'), null)
+})

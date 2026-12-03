@@ -1,5 +1,10 @@
 # Known Issues - Các lỗi đã biết
 
+- Đã fix 2026-12-03 (Dán link Google Maps lấy ra vị trí ở nước ngoài, địa chỉ tự điền sai):
+  1) Nguyên nhân: link Google Maps của một địa chỉ tìm kiếm (VD "8B Nguyễn Đình Chiểu, Tân Định") thường không chứa số tọa độ; máy chủ (đặt ở nước ngoài) đọc tâm bản đồ trong trang Google, mà tâm này lấy theo vị trí máy chủ nên ra nước ngoài. Ngoài ra khi không khớp quận/phường, trang tự chọn quận/phường đầu danh sách.
+  2) Cách giải quyết: chỉ nhận tọa độ nằm trong Việt Nam (`isInVietnam`); bỏ tâm bản đồ/ảnh thu nhỏ, chỉ nhận vị trí ghim; link không có tọa độ thì tìm theo tên địa điểm trong link (`extractPlaceQuery`) giới hạn Việt Nam; dán địa chỉ chữ rồi bấm nút cũng tìm được; Tỉnh/Quận/Phường chỉ đổi khi khớp đủ cả 3.
+  3) File liên quan: `src/lib/geo/maps-link.ts`, `src/lib/geo/maps-link.test.ts`, `src/app/api/maps/resolve/route.ts`, `src/app/settings/organization/page.tsx`.
+
 - Đã fix 2026-12-03 (Không đặt được tọa độ GPS khi tạo/sửa chi nhánh trên iPhone):
   1) Nguyên nhân: ô "Dán link Google Maps" chỉ tìm dãy số trong chữ dán vào, nên link rút gọn `maps.app.goo.gl/...` (link mặc định khi bấm Chia sẻ trên điện thoại) không có số nào và luôn báo lỗi; nút "Lấy GPS vị trí này" chỉ thử 1 lần chế độ chính xác cao trong 10 giây và luôn báo một câu chung, không nói vì sao (bị chặn quyền, hết giờ, chưa có tín hiệu).
   2) Cách giải quyết: máy chủ mở link rút gọn (`/api/maps/resolve`, chỉ đi theo link Google, cần đăng nhập quản lý) để lấy tọa độ ghim; đọc thêm các dạng `!3d!4d`, `q=`, `center=`, `@lat,lng`; khi đang gõ/dán không bật thông báo lỗi liên tục. Nút GPS thử lại chế độ nhanh khi chế độ chính xác hết giờ, báo lỗi đỏ ngay trong khung kèm hướng dẫn bật quyền vị trí trên iPhone, hiện sai số (mét). Nhập tay vĩ độ/kinh độ giữ nguyên.

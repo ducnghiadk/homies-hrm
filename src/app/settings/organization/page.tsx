@@ -9,7 +9,7 @@ import { mockOrg, mockStores, type Store } from '@/lib/mock-data'
 import { storeAdapter } from '@/lib/adapters'
 import { OrganizationGeneralTab } from '@/components/settings/OrganizationGeneralTab'
 import { VIETNAM_PROVINCES } from '@/lib/data/vietnam-locations'
-import { extractCoordinates, findFirstUrl } from '@/lib/geo/maps-link'
+import { extractCoordinates, findFirstUrl, isInVietnam } from '@/lib/geo/maps-link'
 import { matchVietnamAddress } from '@/lib/geo/vn-address-match'
 import {
   Building2,
@@ -313,11 +313,11 @@ function OrganizationSettingsContent() {
       )
       const prov = VIETNAM_PROVINCES.find(p => p.id === match.provinceId)
       const dist = prov?.districts.find(d => d.id === match.districtId)
+      // Chỉ đổi Tỉnh/Quận/Phường khi khớp đủ cả 3, không tự chọn quận/phường đầu danh sách
+      const fullMatch = Boolean(prov && dist && match.wardName)
       setStoreForm(prev => ({
         ...prev,
-        ...(prov ? { provinceId: prov.id } : {}),
-        ...(prov ? { districtId: dist?.id || prov.districts[0]?.id || '' } : {}),
-        ...(prov ? { wardName: match.wardName || (dist || prov.districts[0])?.wards[0] || '' } : {}),
+        ...(fullMatch && prov && dist ? { provinceId: prov.id, districtId: dist.id, wardName: match.wardName || '' } : {}),
         ...(match.street ? { streetAddress: match.street } : {}),
       }))
       const missing: string[] = []
@@ -329,7 +329,9 @@ function OrganizationSettingsContent() {
       setAddressFillStatus(
         missing.length === 0
           ? `Đã tự điền địa chỉ theo tọa độ${found}. Kiểm tra lại số nhà trước khi lưu.`
-          : `Đã điền một phần địa chỉ${found}. Vui lòng chọn tay: ${missing.join(', ')}.`
+          : fullMatch
+          ? `Đã điền Tỉnh/Quận/Phường${found}. Vui lòng nhập số nhà & tên đường.`
+          : `Chưa khớp được ${missing.join(', ')} trong danh sách${found}. Tỉnh/Quận/Phường giữ nguyên, vui lòng chọn tay.`
       )
     } catch {
       setAddressFillStatus('Không kết nối được để tìm địa chỉ. Vui lòng chọn địa chỉ bằng tay.')
@@ -357,20 +359,17 @@ function OrganizationSettingsContent() {
     }
 
     const direct = extractCoordinates(text)
-    if (direct) {
+    const link = findFirstUrl(text)
+    if (direct && isInVietnam(direct)) {
       applyCoordinates(direct.lat, direct.lng, 'từ Google Maps')
       return
     }
-
-    const link = findFirstUrl(text)
-    if (!link) {
-      if (!silent) {
-        setCoordError(
-          'Không thấy tọa độ trong nội dung đã dán. Hãy dán link Google Maps hoặc gõ dạng: 10.825123, 106.764512'
-        )
-      }
+    if (direct && !link) {
+      if (!silent) setCoordError('Tọa độ này nằm ngoài Việt Nam. Vui lòng kiểm tra lại (VD: 10.825123, 106.764512).')
       return
     }
+    // Dán địa chỉ chữ (không có link): chỉ tìm khi người dùng bấm nút, tránh gọi liên tục khi đang gõ
+    if (!link && silent) return
 
     // Link rút gọn: nhờ máy chủ mở link để lấy tọa độ
     setIsResolvingLink(true)
@@ -380,11 +379,15 @@ function OrganizationSettingsContent() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ url: link }),
+        body: JSON.stringify(link ? { url: link } : { address: text }),
       })
       const json = await res.json().catch(() => null)
       if (res.ok && json?.success && json.data) {
-        applyCoordinates(Number(json.data.lat), Number(json.data.lng), 'từ link Google Maps')
+        applyCoordinates(
+          Number(json.data.lat),
+          Number(json.data.lng),
+          json.data.approximate ? `theo địa chỉ "${json.data.query}" (vị trí gần đúng, hãy kiểm tra lại ghim)` : 'từ link Google Maps'
+        )
       } else {
         setCoordError(
           json?.error ||
