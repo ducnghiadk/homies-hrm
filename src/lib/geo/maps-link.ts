@@ -90,3 +90,51 @@ export function findFirstUrl(text: string): string | null {
   const m = text.match(/https?:\/\/[^\s"'<>]+/)
   return m ? m[0] : null
 }
+
+/**
+ * Tọa độ có nằm trong khung Việt Nam không (kể cả Hoàng Sa, Trường Sa).
+ * Máy chủ đặt ở nước ngoài mở link Google có thể nhận tâm bản đồ theo vị trí máy chủ,
+ * nên mọi tọa độ ngoài khung này đều bị loại.
+ */
+export function isInVietnam(p: LatLng | null | undefined): boolean {
+  if (!p) return false
+  return p.lat >= 8 && p.lat <= 23.5 && p.lng >= 102 && p.lng <= 117.5
+}
+
+/**
+ * Lấy tên địa điểm / địa chỉ chữ trong link Google Maps để tìm tọa độ khi link không chứa số.
+ * Ví dụ: /maps/place/8B+Nguyễn+Đình+Chiểu,+Tân+Định/... hoặc ?q=8B Nguyễn Đình Chiểu.
+ */
+export function extractPlaceQuery(raw: string): string | null {
+  let url: URL
+  try {
+    url = new URL(raw)
+  } catch {
+    return null
+  }
+  const clean = (s: string) => {
+    let t = s.replace(/\+/g, ' ')
+    try {
+      t = decodeURIComponent(t)
+    } catch {
+      // giữ nguyên
+    }
+    t = t.replace(/\s+/g, ' ').trim()
+    // bỏ chuỗi chỉ toàn số tọa độ
+    if (!t || /^-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?$/.test(t)) return null
+    return t.slice(0, 200)
+  }
+  const place = url.pathname.match(/\/maps\/(?:place|search)\/([^/]+)/)
+  if (place) {
+    const r = clean(place[1])
+    if (r) return r
+  }
+  for (const key of ['q', 'query', 'destination', 'daddr']) {
+    const v = url.searchParams.get(key)
+    if (v) {
+      const r = clean(v)
+      if (r) return r
+    }
+  }
+  return null
+}

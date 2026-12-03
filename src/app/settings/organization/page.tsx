@@ -9,7 +9,7 @@ import { mockOrg, mockStores, type Store } from '@/lib/mock-data'
 import { storeAdapter } from '@/lib/adapters'
 import { OrganizationGeneralTab } from '@/components/settings/OrganizationGeneralTab'
 import { VIETNAM_PROVINCES } from '@/lib/data/vietnam-locations'
-import { extractCoordinates, findFirstUrl } from '@/lib/geo/maps-link'
+import { extractCoordinates, findFirstUrl, isInVietnam } from '@/lib/geo/maps-link'
 import { matchVietnamAddress } from '@/lib/geo/vn-address-match'
 import {
   Building2,
@@ -359,20 +359,17 @@ function OrganizationSettingsContent() {
     }
 
     const direct = extractCoordinates(text)
-    if (direct) {
+    const link = findFirstUrl(text)
+    if (direct && isInVietnam(direct)) {
       applyCoordinates(direct.lat, direct.lng, 'từ Google Maps')
       return
     }
-
-    const link = findFirstUrl(text)
-    if (!link) {
-      if (!silent) {
-        setCoordError(
-          'Không thấy tọa độ trong nội dung đã dán. Hãy dán link Google Maps hoặc gõ dạng: 10.825123, 106.764512'
-        )
-      }
+    if (direct && !link) {
+      if (!silent) setCoordError('Tọa độ này nằm ngoài Việt Nam. Vui lòng kiểm tra lại (VD: 10.825123, 106.764512).')
       return
     }
+    // Dán địa chỉ chữ (không có link): chỉ tìm khi người dùng bấm nút, tránh gọi liên tục khi đang gõ
+    if (!link && silent) return
 
     // Link rút gọn: nhờ máy chủ mở link để lấy tọa độ
     setIsResolvingLink(true)
@@ -382,11 +379,15 @@ function OrganizationSettingsContent() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ url: link }),
+        body: JSON.stringify(link ? { url: link } : { address: text }),
       })
       const json = await res.json().catch(() => null)
       if (res.ok && json?.success && json.data) {
-        applyCoordinates(Number(json.data.lat), Number(json.data.lng), 'từ link Google Maps')
+        applyCoordinates(
+          Number(json.data.lat),
+          Number(json.data.lng),
+          json.data.approximate ? `theo địa chỉ "${json.data.query}" (vị trí gần đúng, hãy kiểm tra lại ghim)` : 'từ link Google Maps'
+        )
       } else {
         setCoordError(
           json?.error ||
