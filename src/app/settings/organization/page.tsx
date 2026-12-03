@@ -10,6 +10,7 @@ import { storeAdapter } from '@/lib/adapters'
 import { OrganizationGeneralTab } from '@/components/settings/OrganizationGeneralTab'
 import { VIETNAM_PROVINCES } from '@/lib/data/vietnam-locations'
 import { extractCoordinates, findFirstUrl } from '@/lib/geo/maps-link'
+import { matchVietnamAddress } from '@/lib/geo/vn-address-match'
 import {
   Building2,
   Store as StoreIcon,
@@ -84,6 +85,12 @@ function OrganizationSettingsContent() {
   const [isLocating, setIsLocating] = useState(false)
   const [isResolvingLink, setIsResolvingLink] = useState(false)
   const [coordError, setCoordError] = useState<string | null>(null)
+  // Địa chỉ tự điền từ tọa độ GPS
+  const [isFillingAddress, setIsFillingAddress] = useState(false)
+  const [addressFillStatus, setAddressFillStatus] = useState<string | null>(null)
+  // true = tọa độ do người dùng đặt (GPS, link, nhập tay hoặc đã lưu): không tự đổi tọa độ theo địa chỉ nữa
+  const coordsLockedRef = useRef(false)
+  const lastFilledKeyRef = useRef('')
 
   // Toast
   const [toastMessage, setToastMessage] = useState<string | null>(null)
@@ -156,7 +163,7 @@ function OrganizationSettingsContent() {
 
   // Auto-fetch coordinates whenever computedFullAddress changes
   useEffect(() => {
-    if (!isModalOpen || !storeForm.streetAddress.trim()) return
+    if (!isModalOpen || !storeForm.streetAddress.trim() || coordsLockedRef.current) return
 
     if (autoCoordDebounceRef.current) {
       clearTimeout(autoCoordDebounceRef.current)
@@ -190,6 +197,9 @@ function OrganizationSettingsContent() {
   const handleOpenAddModal = () => {
     setEditingStore(null)
     setAutoCoordStatus(null)
+    setAddressFillStatus(null)
+    coordsLockedRef.current = false
+    lastFilledKeyRef.current = ''
     setGmapsInput('')
     setStoreForm({
       name: '',
@@ -211,6 +221,9 @@ function OrganizationSettingsContent() {
   const handleOpenEditModal = (store: Store) => {
     setEditingStore(store)
     setAutoCoordStatus(null)
+    setAddressFillStatus(null)
+    coordsLockedRef.current = true
+    lastFilledKeyRef.current = `${store.latitude},${store.longitude}`
     setGmapsInput('')
 
     // Try parsing existing address if formatted as street, ward, district, province
@@ -255,6 +268,7 @@ function OrganizationSettingsContent() {
 
   // Handle Province selection change
   const handleProvinceChange = (provinceId: string) => {
+    coordsLockedRef.current = false
     const prov = VIETNAM_PROVINCES.find(p => p.id === provinceId) || VIETNAM_PROVINCES[0]
     const firstDist = prov.districts[0]
     const firstWard = firstDist?.wards[0] || ''
@@ -268,6 +282,7 @@ function OrganizationSettingsContent() {
 
   // Handle District selection change
   const handleDistrictChange = (districtId: string) => {
+    coordsLockedRef.current = false
     const dist = selectedProvince.districts.find(d => d.id === districtId)
     const firstWard = dist?.wards[0] || ''
     setStoreForm(prev => ({
@@ -277,8 +292,56 @@ function OrganizationSettingsContent() {
     }))
   }
 
+  // Từ tọa độ tự điền Tỉnh / Quận / Phường / Số nhà - đường (vẫn sửa tay được)
+  const fillAddressFromCoordinates = async (lat: number, lng: number) => {
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0)) return
+    const key = `${lat},${lng}`
+    if (key === lastFilledKeyRef.current) return
+    lastFilledKeyRef.current = key
+    setIsFillingAddress(true)
+    setAddressFillStatus('Đang tìm địa chỉ theo tọa độ...')
+    try {
+      const res = await fetch(`/api/maps/reverse?lat=${lat}&lng=${lng}`, { credentials: 'include' })
+      const json = await res.json().catch(() => null)
+      if (!res.ok || !json?.success) {
+        setAddressFillStatus(json?.error || 'Chưa tìm được địa chỉ cho điểm này. Vui lòng chọn địa chỉ bằng tay.')
+        return
+      }
+      const match = matchVietnamAddress(
+        { street: json.data.street, areaNames: json.data.areaNames || [] },
+        VIETNAM_PROVINCES
+      )
+      const prov = VIETNAM_PROVINCES.find(p => p.id === match.provinceId)
+      const dist = prov?.districts.find(d => d.id === match.districtId)
+      setStoreForm(prev => ({
+        ...prev,
+        ...(prov ? { provinceId: prov.id } : {}),
+        ...(prov ? { districtId: dist?.id || prov.districts[0]?.id || '' } : {}),
+        ...(prov ? { wardName: match.wardName || (dist || prov.districts[0])?.wards[0] || '' } : {}),
+        ...(match.street ? { streetAddress: match.street } : {}),
+      }))
+      const missing: string[] = []
+      if (!prov) missing.push('Tỉnh/Thành phố')
+      if (!dist) missing.push('Quận/Huyện')
+      if (!match.wardName) missing.push('Phường/Xã')
+      if (!match.street) missing.push('Số nhà & tên đường')
+      const found = json.data.displayName ? ` (bản đồ: ${json.data.displayName})` : ''
+      setAddressFillStatus(
+        missing.length === 0
+          ? `Đã tự điền địa chỉ theo tọa độ${found}. Kiểm tra lại số nhà trước khi lưu.`
+          : `Đã điền một phần địa chỉ${found}. Vui lòng chọn tay: ${missing.join(', ')}.`
+      )
+    } catch {
+      setAddressFillStatus('Không kết nối được để tìm địa chỉ. Vui lòng chọn địa chỉ bằng tay.')
+    } finally {
+      setIsFillingAddress(false)
+    }
+  }
+
   const applyCoordinates = (lat: number, lng: number, source: string) => {
+    coordsLockedRef.current = true
     setStoreForm(prev => ({ ...prev, latitude: lat, longitude: lng }))
+    void fillAddressFromCoordinates(lat, lng)
     setAutoCoordStatus(`📌 Đã cập nhật ${source}: ${lat}, ${lng}`)
     setCoordError(null)
     showToast(`📌 Đã cập nhật tọa độ: ${lat}, ${lng}`)
@@ -353,7 +416,9 @@ function OrganizationSettingsContent() {
       const lat = Number(pos.coords.latitude.toFixed(6))
       const lng = Number(pos.coords.longitude.toFixed(6))
       const accuracy = Math.round(pos.coords.accuracy || 0)
+      coordsLockedRef.current = true
       setStoreForm(prev => ({ ...prev, latitude: lat, longitude: lng }))
+      void fillAddressFromCoordinates(lat, lng)
       setAutoCoordStatus(
         accuracy > 0
           ? `Đã lấy tọa độ GPS (sai số khoảng ${accuracy} m): ${lat}, ${lng}`
@@ -726,7 +791,10 @@ function OrganizationSettingsContent() {
                     <label className="text-[11px] font-semibold text-gray-600 mb-1 block">Phường / Xã *</label>
                     <select
                       value={storeForm.wardName}
-                      onChange={e => setStoreForm({ ...storeForm, wardName: e.target.value })}
+                      onChange={e => {
+                        coordsLockedRef.current = false
+                        setStoreForm({ ...storeForm, wardName: e.target.value })
+                      }}
                       className="w-full bg-white border border-gray-200 rounded-xl px-2.5 py-2 text-xs font-medium text-[#001D3D] focus:ring-2 focus:ring-[#2F6FA8] outline-none"
                     >
                       {selectedDistrict.wards.map((w, idx) => (
@@ -744,11 +812,21 @@ function OrganizationSettingsContent() {
                       required
                       placeholder="VD: 49 Hồ Bá Phấn"
                       value={storeForm.streetAddress}
-                      onChange={e => setStoreForm({ ...storeForm, streetAddress: e.target.value })}
+                      onChange={e => {
+                        coordsLockedRef.current = false
+                        setStoreForm({ ...storeForm, streetAddress: e.target.value })
+                      }}
                       className="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs text-[#001D3D] focus:ring-2 focus:ring-[#2F6FA8] outline-none"
                     />
                   </div>
                 </div>
+
+                {addressFillStatus && (
+                  <div className="bg-[#EAF3FB] border border-[#2F6FA8]/30 rounded-xl p-2.5 text-[11px] text-[#001D3D] leading-snug flex items-start gap-1.5">
+                    {isFillingAddress && <Loader2 size={12} className="animate-spin mt-0.5 shrink-0" />}
+                    <span>{addressFillStatus}</span>
+                  </div>
+                )}
 
                 {/* LIVE COMPUTED FULL ADDRESS DISPLAY */}
                 <div className="bg-[#DDF4EC] border border-[#1E9E57]/30 rounded-xl p-2.5 space-y-1">
@@ -841,7 +919,11 @@ function OrganizationSettingsContent() {
                       type="number"
                       step="any"
                       value={storeForm.latitude}
-                      onChange={e => setStoreForm({ ...storeForm, latitude: parseFloat(e.target.value) || 0 })}
+                      onChange={e => {
+                        coordsLockedRef.current = true
+                        setStoreForm({ ...storeForm, latitude: parseFloat(e.target.value) || 0 })
+                      }}
+                      onBlur={() => void fillAddressFromCoordinates(storeForm.latitude, storeForm.longitude)}
                       className="w-full bg-white border border-gray-200 rounded-lg px-2.5 py-2 text-xs text-[#001D3D] font-mono focus:ring-2 focus:ring-[#2F6FA8] outline-none"
                     />
                   </div>
@@ -852,7 +934,11 @@ function OrganizationSettingsContent() {
                       type="number"
                       step="any"
                       value={storeForm.longitude}
-                      onChange={e => setStoreForm({ ...storeForm, longitude: parseFloat(e.target.value) || 0 })}
+                      onChange={e => {
+                        coordsLockedRef.current = true
+                        setStoreForm({ ...storeForm, longitude: parseFloat(e.target.value) || 0 })
+                      }}
+                      onBlur={() => void fillAddressFromCoordinates(storeForm.latitude, storeForm.longitude)}
                       className="w-full bg-white border border-gray-200 rounded-lg px-2.5 py-2 text-xs text-[#001D3D] font-mono focus:ring-2 focus:ring-[#2F6FA8] outline-none"
                     />
                   </div>
