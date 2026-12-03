@@ -1,5 +1,11 @@
 # Known Issues - Các lỗi đã biết
 
+- Đã fix 2026-12-03 (Không đặt được tọa độ GPS khi tạo/sửa chi nhánh trên iPhone):
+  1) Nguyên nhân: ô "Dán link Google Maps" chỉ tìm dãy số trong chữ dán vào, nên link rút gọn `maps.app.goo.gl/...` (link mặc định khi bấm Chia sẻ trên điện thoại) không có số nào và luôn báo lỗi; nút "Lấy GPS vị trí này" chỉ thử 1 lần chế độ chính xác cao trong 10 giây và luôn báo một câu chung, không nói vì sao (bị chặn quyền, hết giờ, chưa có tín hiệu).
+  2) Cách giải quyết: máy chủ mở link rút gọn (`/api/maps/resolve`, chỉ đi theo link Google, cần đăng nhập quản lý) để lấy tọa độ ghim; đọc thêm các dạng `!3d!4d`, `q=`, `center=`, `@lat,lng`; khi đang gõ/dán không bật thông báo lỗi liên tục. Nút GPS thử lại chế độ nhanh khi chế độ chính xác hết giờ, báo lỗi đỏ ngay trong khung kèm hướng dẫn bật quyền vị trí trên iPhone, hiện sai số (mét). Nhập tay vĩ độ/kinh độ giữ nguyên.
+  3) File liên quan: `src/lib/geo/maps-link.ts`, `src/lib/geo/maps-link.test.ts`, `src/app/api/maps/resolve/route.ts`, `src/app/settings/organization/page.tsx`.
+  4) Bổ sung cùng ngày: đặt tọa độ (nút GPS, dán link, nhập tay) thì tự điền Tỉnh / Quận / Phường / Số nhà - đường qua `/api/maps/reverse` (OpenStreetMap) và `src/lib/geo/vn-address-match.ts` (có test); phần không có trong danh sách thì báo chọn tay. Tọa độ đã đặt (hoặc đã lưu khi sửa chi nhánh) không còn bị ô địa chỉ tự đổi lại, trừ khi người dùng sửa địa chỉ bằng tay.
+
 - Đã fix 2026-11-28 (Mẫu ca làm việc chỉ còn hiện 1 ca):
   1) Nguyên nhân: khi máy chủ chưa lưu mẫu ca nào, `/api/shifts` trả danh sách ca mặc định; nhưng lần bấm "Lưu ca" đầu tiên tạo danh sách mới chỉ chứa đúng ca vừa lưu, nên các ca Trưa, Tối, Cao điểm trưa biến mất. Ngoài ra trang đọc mẫu ca bỏ qua màu, mã, bật/tắt, vị trí, chi nhánh đã lưu (luôn hiện giá trị mặc định), và nút lưu gửi số giờ cố định 5,5 giờ.
   2) Cách giải quyết: lần lưu đầu giữ lại 4 ca mặc định (`ensureShiftTemplatesSeeded`); trang Mẫu ca hiện nút "Thêm lại ca mặc định" khi thiếu (CEO/HR, hành động `restore_default_templates`); đọc đúng các trường đã lưu; số giờ ca tính từ giờ bắt đầu/kết thúc. Không đổi cách tính lương, chấm công.
