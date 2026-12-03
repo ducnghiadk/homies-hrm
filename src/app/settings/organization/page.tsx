@@ -313,11 +313,11 @@ function OrganizationSettingsContent() {
       )
       const prov = VIETNAM_PROVINCES.find(p => p.id === match.provinceId)
       const dist = prov?.districts.find(d => d.id === match.districtId)
+      // Chỉ đổi Tỉnh/Quận/Phường khi khớp đủ cả 3, không tự chọn quận/phường đầu danh sách
+      const fullMatch = Boolean(prov && dist && match.wardName)
       setStoreForm(prev => ({
         ...prev,
-        ...(prov ? { provinceId: prov.id } : {}),
-        ...(prov ? { districtId: dist?.id || prov.districts[0]?.id || '' } : {}),
-        ...(prov ? { wardName: match.wardName || (dist || prov.districts[0])?.wards[0] || '' } : {}),
+        ...(fullMatch && prov && dist ? { provinceId: prov.id, districtId: dist.id, wardName: match.wardName || '' } : {}),
         ...(match.street ? { streetAddress: match.street } : {}),
       }))
       const missing: string[] = []
@@ -329,7 +329,9 @@ function OrganizationSettingsContent() {
       setAddressFillStatus(
         missing.length === 0
           ? `Đã tự điền địa chỉ theo tọa độ${found}. Kiểm tra lại số nhà trước khi lưu.`
-          : `Đã điền một phần địa chỉ${found}. Vui lòng chọn tay: ${missing.join(', ')}.`
+          : fullMatch
+          ? `Đã điền Tỉnh/Quận/Phường${found}. Vui lòng nhập số nhà & tên đường.`
+          : `Chưa khớp được ${missing.join(', ')} trong danh sách${found}. Tỉnh/Quận/Phường giữ nguyên, vui lòng chọn tay.`
       )
     } catch {
       setAddressFillStatus('Không kết nối được để tìm địa chỉ. Vui lòng chọn địa chỉ bằng tay.')
