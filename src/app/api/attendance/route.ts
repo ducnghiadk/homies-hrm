@@ -382,8 +382,7 @@ export async function POST(req: NextRequest) {
     const settings = normalizeOperationSettings(db.operation_settings).attendance
     const clock = getVnClock()
     const storeNameOf = (storeId?: string) =>
-      db.stores.find((s) => s.id === storeId)?.name ||
-      (storeId === 'store-002' ? 'Homies Milk Tea - Đường 429' : 'Homies Milk Tea - Hồ Bá Phấn')
+      db.stores.find((s) => s.id === storeId)?.name || 'Chi nhánh không xác định'
     // Nhân viên tự chấm (kể cả quản lý tự chấm cho mình) phải có mặt tại quán: Wi-Fi quán hoặc mã QR (theo cài đặt chi nhánh) + bán kính GPS.
     // Quản lý ghi công hộ người khác (sửa công thủ công) thì không cần.
     const isSelfAction = !isOperator || body.employee_id === gate.user.userId
@@ -524,6 +523,10 @@ export async function POST(req: NextRequest) {
     }
     const emp = db.employees.find((e) => e.id === empId)
     const storeId = body.store_id || emp?.store_id || 'store-001'
+    // Quán đang tạm dừng: không cho vào ca mới (vẫn cho tan ca lượt đã vào trước đó)
+    if (isSelfAction && db.stores.find((s) => s.id === storeId)?.is_active === false) {
+      return NextResponse.json({ success: false, error: 'Chi nhánh này đang tạm dừng hoạt động, không thể chấm công vào ca tại đây.' }, { status: 400 })
+    }
     const presenceError = requirePresence(storeId)
     if (presenceError) return presenceError
 

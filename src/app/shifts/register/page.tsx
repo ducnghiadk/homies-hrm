@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import AppShell from '@/components/layout/AppShell'
 import { MyScheduleTabs } from '@/components/scheduling/MyScheduleTabs'
 import { useAuthStore } from '@/store/auth-store'
-import { mockStores } from '@/lib/mock-data'
+import { useStores } from '@/hooks/useStores'
 import { ShiftRegistrationService } from '@/lib/services/scheduling/shift-registration-service'
 import {
   Calendar,
@@ -64,6 +64,7 @@ function formatDisplayDate(dateStr: string): string {
 export default function ShiftRegisterPage() {
   const router = useRouter()
   const { user } = useAuthStore()
+  const { stores: activeStoreList } = useStores()
 
   // Mặc định chọn tuần sau (Tuần kế tiếp tính từ hôm nay)
   const [weekOffset, setWeekOffset] = useState<number>(1) // 0: tuần này, 1: tuần tới
@@ -153,14 +154,14 @@ export default function ShiftRegisterPage() {
 
   // Lọc danh sách store đang hoạt động
   const availableStores = useMemo(() => {
-    const activeStores = mockStores.filter(s => s.is_active !== false)
+    const activeStores = activeStoreList
     if (!user) return activeStores
     return activeStores.filter(s => {
       if (s.id === user.store_id) return true
       if (user.secondary_store_ids?.includes(s.id)) return true
       return true // Cho phép linh hoạt chọn các cơ sở Homies đang hoạt động
     })
-  }, [user])
+  }, [user, activeStoreList])
 
   // Toggle chọn ca
   const toggleShift = (dateStr: string, shiftId: string) => {

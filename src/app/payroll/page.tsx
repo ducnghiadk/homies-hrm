@@ -310,7 +310,7 @@ export default function PayrollPage() {
   useEffect(() => {
     let isMounted = true
     if (hasHydrated && !isAuthenticated) router.push('/login')
-    storeAdapter.getStores().then(res => { if (isMounted && res && res.length) setStores(res) })
+    storeAdapter.getStores({ includeInactive: true }).then(res => { if (isMounted && res && res.length) setStores(res) })
 
     employeeAdapter.getAllEmployees().then(res => {
       if (isMounted && res && res.length) {
@@ -1591,7 +1591,7 @@ export default function PayrollPage() {
               >
                 <option value="all">-- Chọn cửa hàng / chi nhánh --</option>
                 {stores.map(s => (
-                  <option key={s.id} value={s.id}>{s.name}</option>
+                  <option key={s.id} value={s.id}>{s.name}{s.is_active === false ? " (tạm dừng)" : ""}</option>
                 ))}
               </select>
             </div>
@@ -1633,7 +1633,7 @@ export default function PayrollPage() {
                 >
                   <option value="all">HBP - Trà sữa phô mai tươi HOMIES (Tất cả)</option>
                   {stores.map(s => (
-                    <option key={s.id} value={s.id}>{s.name}</option>
+                    <option key={s.id} value={s.id}>{s.name}{s.is_active === false ? " (tạm dừng)" : ""}</option>
                   ))}
                 </select>
 
@@ -2393,7 +2393,7 @@ export default function PayrollPage() {
                 >
                   <option value="all">Toàn bộ chi nhánh ({stores.length})</option>
                   {stores.map(s => (
-                    <option key={s.id} value={s.id}>{s.name}</option>
+                    <option key={s.id} value={s.id}>{s.name}{s.is_active === false ? " (tạm dừng)" : ""}</option>
                   ))}
                 </select>
 
@@ -2682,7 +2682,7 @@ export default function PayrollPage() {
                 >
                   <option value="all">HBP - Trà sữa phô mai tươi HOMIES</option>
                   {stores.map(s => (
-                    <option key={s.id} value={s.id}>{s.name}</option>
+                    <option key={s.id} value={s.id}>{s.name}{s.is_active === false ? " (tạm dừng)" : ""}</option>
                   ))}
                 </select>
               </div>

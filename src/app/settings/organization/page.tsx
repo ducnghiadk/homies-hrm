@@ -122,7 +122,8 @@ function OrganizationSettingsContent() {
         }
       }
 
-      storeAdapter.getStores().then(res => {
+      // Lấy cả quán tạm dừng để còn bật lại được
+      storeAdapter.getStores({ includeInactive: true }).then(res => {
         if (res && res.length > 0) {
           setStores(res)
           localStorage.setItem('homies_stores', JSON.stringify(res))

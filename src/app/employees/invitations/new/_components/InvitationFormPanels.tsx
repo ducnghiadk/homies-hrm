@@ -1,7 +1,7 @@
 'use client'
 
 import { Briefcase, Calendar, Landmark, Mail, MapPin, Phone, User, Wallet } from 'lucide-react'
-import { mockPositions, mockStores } from '@/lib/mock-data'
+import { getStoresList, mockPositions } from '@/lib/mock-data'
 import { ROLE_OPTIONS } from './invitation-constants'
 import type {
   InvitationEmailConfig,
@@ -168,7 +168,7 @@ export function InvitationFormPanels({
                   }`}
                 >
                   <option value="">Chọn cửa hàng...</option>
-                  {mockStores.map((store) => (
+                  {getStoresList().map((store) => (
                     <option key={store.id} value={store.id}>
                       {store.name.replace('Homies Milk Tea - ', '')}
                     </option>

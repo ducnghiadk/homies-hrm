@@ -8,6 +8,7 @@ import { getDesktopSidebarEntries } from '@/lib/navigation/sidebar-config'
 import { OnboardingPolicyService } from '@/lib/services/onboarding-policy-service'
 import { useAuthStore } from '@/store/auth-store'
 import { useMounted } from '@/hooks/useMounted'
+import { useStores } from '@/hooks/useStores'
 import BottomNav from './BottomNav'
 import Header from './Header'
 
@@ -21,6 +22,8 @@ type AppShellProps = {
 
 export default function AppShell({ children, showNav = true, className = '', backHref }: AppShellProps) {
   const { isAuthenticated, user, logout } = useAuthStore()
+  // Nạp danh sách chi nhánh thật (gồm quán tạm dừng) một lần cho mọi màn hình
+  useStores()
   const mounted = useMounted()
 
   const pathname = usePathname()
