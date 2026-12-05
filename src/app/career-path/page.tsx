@@ -413,7 +413,7 @@ export default function CareerPathPage() {
                   </div>
                 </div>
                 <div className="text-[11px] text-gray-400 italic">
-                  ⭐ Có bảo chứng từ Leader / Mentor
+                  Có bảo chứng từ Leader / Mentor
                 </div>
               </div>
             </div>

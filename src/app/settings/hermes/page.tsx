@@ -35,7 +35,7 @@ import {
 
 const PRESET_MODELS = [
   {
-    group: '⚡ 9router & OpenAI (Mới nhất)',
+    group: '9router & OpenAI (Mới nhất)',
     models: [
       { id: 'ag/gpt-5.6-astra', name: 'ag/gpt-5.6-astra (GPT 5.6 Astra - Khuyên dùng)' },
       { id: 'ag/gpt-5.6-turbo', name: 'ag/gpt-5.6-turbo (GPT 5.6 Turbo)' },
@@ -47,7 +47,7 @@ const PRESET_MODELS = [
     ],
   },
   {
-    group: '✨ 9router & Google Gemini (Mới nhất)',
+    group: '9router & Google Gemini (Mới nhất)',
     models: [
       { id: 'ag/gemini-3.8-flash', name: 'ag/gemini-3.8-flash (Gemini 3.8 Flash - Cực nhanh & rẻ)' },
       { id: 'ag/gemini-3.8-pro', name: 'ag/gemini-3.8-pro (Gemini 3.8 Pro - Suy luận sâu)' },
@@ -58,7 +58,7 @@ const PRESET_MODELS = [
     ],
   },
   {
-    group: '🤖 Khác & Mô hình chuyên gia',
+    group: 'Khác & Mô hình chuyên gia',
     models: [
       { id: 'nousresearch/hermes-3-llama-3.1-8b', name: 'nousresearch/hermes-3-llama-3.1-8b (Hermes 3)' },
       { id: 'nousresearch/hermes-3-llama-3.1-70b', name: 'nousresearch/hermes-3-llama-3.1-70b (Hermes 3 70B)' },

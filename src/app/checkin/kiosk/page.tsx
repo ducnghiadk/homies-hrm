@@ -6,9 +6,19 @@ import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { ShieldCheck, RefreshCw, MapPin, Clock } from 'lucide-react'
 import QRCode from 'qrcode'
+import { useStores } from '@/hooks/useStores'
+import { useAuthStore } from '@/store/auth-store'
+import { getStoreDisplayName } from '@/lib/mock-data'
 
 export default function CheckinKioskPage() {
-  const [storeId, setStoreId] = useState('store-001')
+  const { user } = useAuthStore()
+  // Chỉ hiện các quán đang hoạt động, lấy từ máy chủ
+  const { stores: activeStores } = useStores()
+  const [pickedStoreId, setPickedStoreId] = useState('')
+  const defaultStoreId = activeStores.find((s) => s.id === user?.store_id)?.id || activeStores[0]?.id || ''
+  const storeId = activeStores.some((s) => s.id === pickedStoreId) ? pickedStoreId : defaultStoreId
+  const setStoreId = setPickedStoreId
+  const currentStore = activeStores.find((s) => s.id === storeId)
   const [tokenData, setTokenData] = useState<{
     token: string
     store_name: string
@@ -25,6 +35,7 @@ export default function CheckinKioskPage() {
 
   // Fetch token mới
   async function fetchToken(targetStoreId: string) {
+    if (!targetStoreId) return
     try {
       setLoading(true)
       const res = await fetch(`/api/attendance/qr-token?store_id=${targetStoreId}`)
@@ -89,22 +100,17 @@ export default function CheckinKioskPage() {
 
         {/* Chọn chi nhánh */}
         <div className="flex items-center gap-2">
-          <Button
-            size="sm"
-            variant={storeId === 'store-001' ? 'primary' : 'outline'}
-            onClick={() => setStoreId('store-001')}
-            className="text-xs h-9"
-          >
-            Hồ Bá Phấn
-          </Button>
-          <Button
-            size="sm"
-            variant={storeId === 'store-002' ? 'primary' : 'outline'}
-            onClick={() => setStoreId('store-002')}
-            className="text-xs h-9"
-          >
-            Đường 429
-          </Button>
+          {activeStores.map((store) => (
+            <Button
+              key={store.id}
+              size="sm"
+              variant={storeId === store.id ? 'primary' : 'outline'}
+              onClick={() => setStoreId(store.id)}
+              className="text-xs h-9"
+            >
+              {getStoreDisplayName(store)}
+            </Button>
+          ))}
         </div>
       </header>
 
@@ -115,7 +121,7 @@ export default function CheckinKioskPage() {
           <div className="flex items-center gap-2 mb-4">
             <span className="flex h-2.5 w-2.5 rounded-full bg-emerald-400 animate-pulse" />
             <span className="text-sm font-semibold text-slate-200">
-              {tokenData?.store_name || (storeId === 'store-001' ? 'Homies Hồ Bá Phấn' : 'Homies Đường 429')}
+              {tokenData?.store_name || currentStore?.name || 'Chưa có chi nhánh đang hoạt động'}
             </span>
           </div>
 

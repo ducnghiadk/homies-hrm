@@ -216,7 +216,7 @@ export default function HermesDevCockpit() {
                           <CheckCircle2 className="w-3.5 h-3.5" /> Đã áp dụng bản fix!
                         </>
                       ) : (
-                        '⚡ Áp dụng Fix vào Code'
+                        'Áp dụng Fix vào Code'
                       )}
                     </button>
                   </>

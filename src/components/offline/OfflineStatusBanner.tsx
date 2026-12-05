@@ -213,12 +213,12 @@ export function PendingOperationsList({
   }
 
   const typeLabels: Record<string, string> = {
-    checkin: '📍 Check-in',
-    leave_request: '📅 Đơn nghỉ phép',
-    swap_request: '🔄 Đổi ca',
-    task_complete: '✅ Hoàn thành task',
-    kpi_feedback: '📊 Feedback KPI',
-    recognition: '🏆 Khen thưởng',
+    checkin: 'Check-in',
+    leave_request: 'Đơn nghỉ phép',
+    swap_request: 'Đổi ca',
+    task_complete: 'Hoàn thành task',
+    kpi_feedback: 'Feedback KPI',
+    recognition: 'Khen thưởng',
   }
 
   return (

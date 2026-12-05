@@ -24,7 +24,7 @@ export default function SalaryStructurePage() {
         </div>
 
         <div className="card animate-slide-up">
-          <h3 className="text-sm font-bold mb-3" style={{ color: 'var(--text-primary)' }}>📊 Cơ cấu</h3>
+          <h3 className="text-sm font-bold mb-3" style={{ color: 'var(--text-primary)' }}>Cơ cấu</h3>
           {d.by_component.map(b => {
             const color = componentColors[b.component] || '#6b7280'
             return (
@@ -42,7 +42,7 @@ export default function SalaryStructurePage() {
         </div>
 
         <div className="card animate-slide-up" style={{ animationDelay: '0.05s' }}>
-          <h3 className="text-sm font-bold mb-3" style={{ color: 'var(--text-primary)' }}>💼 Theo vị trí</h3>
+          <h3 className="text-sm font-bold mb-3" style={{ color: 'var(--text-primary)' }}>Theo vị trí</h3>
           {d.by_position.map(p => (
             <div key={p.position} className="flex items-center justify-between py-2" style={{ borderBottom: '1px solid var(--gray-50)' }}>
               <div>

@@ -111,7 +111,7 @@ export default function StaffingCalculator({ onComplete }: Props) {
     })
     markCalculationApplied(calc.id)
     setApplied(true)
-    showToast('✅ Đã áp dụng định biên!')
+    showToast('Đã áp dụng định biên!')
     onComplete?.()
   }
 
@@ -121,7 +121,7 @@ export default function StaffingCalculator({ onComplete }: Props) {
       forecast: effectiveForecast, forecast_method: forecastMethod,
       standards, factors, results, split, cost, suggestions, applied: false,
     })
-    showToast('💾 Đã lưu kết quả tính')
+    showToast('Đã lưu kết quả tính')
   }
 
   const updateForecastCell = (slotLabel: string, dayGroup: string, value: number) => {
@@ -835,7 +835,7 @@ export default function StaffingCalculator({ onComplete }: Props) {
               <button onClick={() => {
                 handleApply()
                 setShowOptModal(false)
-                showToast('✅ Đã cập nhật định biên')
+                showToast('Đã cập nhật định biên')
               }}
                 className="flex-1 py-2.5 rounded-xl text-xs font-bold text-white"
                 style={{ background: '#2563eb' }}>Áp dụng thay đổi</button>

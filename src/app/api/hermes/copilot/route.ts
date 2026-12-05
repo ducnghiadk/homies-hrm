@@ -564,7 +564,7 @@ export async function POST(req: NextRequest) {
     // 4. Query telemetry logs context & Active Client Error
     let errorContext = '';
     if (active_error && typeof active_error === 'object' && active_error.message) {
-      errorContext += `🚨 [SỰ CỐ HIỂN THỊ ĐANG XẢY RA TRÊN MÀN HÌNH NÀY]:
+      errorContext += `[SỰ CỐ HIỂN THỊ ĐANG XẢY RA TRÊN MÀN HÌNH NÀY]:
 - Tên lỗi: ${active_error.name || 'ReactRenderError'}
 - Thông báo lỗi: ${active_error.message}
 - Đường dẫn: ${active_error.route || current_path || '/'}
@@ -798,11 +798,11 @@ ACTION_JSON>>>`;
       reply =
         `[Trợ lý Hermes - Bác Sĩ Bắt Lỗi Màn Hình]\n` +
         `Tôi phát hiện màn hình **\`${current_path || active_error.route || 'hiện tại'}\`** vừa gặp sự cố kết xuất giao diện:\n\n` +
-        `🔴 **Lỗi ghi nhận:** \`${active_error.name || 'Error'}: ${active_error.message}\`\n` +
+        `**Lỗi ghi nhận:** \`${active_error.name || 'Error'}: ${active_error.message}\`\n` +
         (active_error.componentStack
-          ? `🧱 **Vị trí Component:**\n\`\`\`\n${String(active_error.componentStack).trim().slice(0, 300)}\n\`\`\`\n`
+          ? `**Vị trí Component:**\n\`\`\`\n${String(active_error.componentStack).trim().slice(0, 300)}\n\`\`\`\n`
           : '') +
-        `📋 **[ANTIGRAVITY TASK TICKET]**\n` +
+        `**[ANTIGRAVITY TASK TICKET]**\n` +
         `- **Phân hệ:** Giao diện người dùng (${current_path || 'UI Render'})\n` +
         `- **Nội dung lỗi:** ${active_error.message}\n` +
         `- **Chẩn đoán:** Lỗi xảy ra trong quá trình render component React. Thường do dữ liệu rỗng (null/undefined) hoặc chuyển đổi kiểu dữ liệu chưa an toàn.\n` +
@@ -831,7 +831,7 @@ ACTION_JSON>>>`;
         `1. **Cấu trúc & Component:** ${exportsList.length > 0 ? exportsList.map((e) => `\`${e}\``).join(', ') : 'Component chính của trang'}.\n` +
         `2. **Quản lý Trạng thái (States):** ${statesList.length > 0 ? statesList.map((s) => `\`${s}\``).join(', ') : 'Dùng props / stateless'}.\n` +
         `3. **Dịch vụ & Adapter kết nối:** ${libsList.length > 0 ? libsList.map((l) => `\`${l}\``).join(', ') : 'Không có phụ thuộc ngoại vi'}.\n\n` +
-        `📋 **[ANTIGRAVITY TASK TICKET]**\n` +
+        `**[ANTIGRAVITY TASK TICKET]**\n` +
         `- **File đối soát:** \`${fileName}\`\n` +
         `- **Yêu cầu:** "${trimmedMsg}"\n` +
         `- **Đánh giá:** Mã nguồn trang đã được nạp đầy đủ vào ngữ cảnh để đối soát và xử lý logic.`;
@@ -866,13 +866,13 @@ ACTION_JSON>>>`;
         reply =
           `[Trợ lý Hermes]\n` +
           `Xin chào! Tôi là Trợ lý Hermes AI. Tôi có thể giúp bạn kiểm tra mã nguồn, rà soát logic bảng lương, phân ca, kho bãi hoặc chẩn đoán sự cố hiển thị.\n\n` +
-          `💡 **Gợi ý:** Bạn có thể bấm các nút **"Soát trang này"**, **"Soát Bảng lương"**, hoặc mô tả câu hỏi cụ thể để tôi hỗ trợ.`;
+          `**Gợi ý:** Bạn có thể bấm các nút **"Soát trang này"**, **"Soát Bảng lương"**, hoặc mô tả câu hỏi cụ thể để tôi hỗ trợ.`;
       }
     }
 
     // Nếu có cảnh báo cổng AI ngoài gián đoạn, thêm chú thích nhỏ ở cuối
     if (gatewayErrorReason) {
-      reply += `\n\n*(⚡ Chú thích: Cổng AI 9Router đang tạm gián đoạn [${gatewayErrorReason.slice(0, 80)}]. Hermes đang sử dụng Bộ phân tích mã nguồn trực tiếp).*`;
+      reply += `\n\n*(Chú thích: Cổng AI 9Router đang tạm gián đoạn [${gatewayErrorReason.slice(0, 80)}]. Hermes đang sử dụng Bộ phân tích mã nguồn trực tiếp).*`;
     }
 
     // 8. Best-effort log session to copilot_chat_sessions table

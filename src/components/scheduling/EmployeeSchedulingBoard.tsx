@@ -29,6 +29,7 @@ import {
   isFlexibleAssignment,
   isFlexibleShiftText,
 } from '@/lib/services/scheduling/shift-mapping-memory'
+import { useStores } from '@/hooks/useStores'
 import { useAuthStore } from '@/store/auth-store'
 import readXlsxFile, { readSheet } from 'read-excel-file/browser'
 import {
@@ -185,6 +186,8 @@ interface Props {
 
 export default function EmployeeSchedulingBoard({ weekStartQuery, storeIdQuery }: Props) {
   const { user } = useAuthStore()
+  // Danh sách chi nhánh thật từ máy chủ (quán mới hiện ngay sau khi tải)
+  const { version: storesVersion } = useStores()
   const [selectedStoreId, setSelectedStoreId] = useState<string | null>(null)
   const [weekOffset, setWeekOffset] = useState(0)
   const [refreshKey, setRefreshKey] = useState(0)
@@ -225,7 +228,7 @@ export default function EmployeeSchedulingBoard({ weekStartQuery, storeIdQuery }
     if (!user) return list.filter(store => store.is_active)
     if (['ceo', 'hr_admin'].includes(user.role)) return list.filter(store => store.is_active)
     return list.filter(store => store.id === user.store_id && store.is_active)
-  }, [user, refreshKey])
+  }, [user, refreshKey, storesVersion])
 
   const anchorWeekStart = useMemo(() => weekStartQuery || getWeekStart(), [weekStartQuery])
   const activeWeekStart = useMemo(() => plusDays(anchorWeekStart, weekOffset * 7), [anchorWeekStart, weekOffset])
@@ -409,7 +412,7 @@ export default function EmployeeSchedulingBoard({ weekStartQuery, storeIdQuery }
           emp: mapped,
           status: 'manual' as const,
           cleanedName: cleaned,
-          badgeLabel: `⚡ Đã nhớ: ${mapped.full_name}`,
+          badgeLabel: `Đã nhớ: ${mapped.full_name}`,
           badgeColor: 'bg-indigo-50 text-indigo-700 border-indigo-200',
           reasonText: 'Tự động ghép từ bộ nhớ bạn đã từng chỉnh sửa trước đây',
         }
@@ -423,7 +426,7 @@ export default function EmployeeSchedulingBoard({ weekStartQuery, storeIdQuery }
         emp: null,
         status: 'summary' as const,
         cleanedName: cleaned,
-        badgeLabel: '📋 Dòng tổng kết / tiêu đề (Sẽ bỏ qua)',
+        badgeLabel: 'Dòng tổng kết / tiêu đề (Sẽ bỏ qua)',
         badgeColor: 'bg-gray-100 text-gray-600 border-gray-300',
         reasonText: 'Dòng thống kê hoặc tiêu đề, hệ thống sẽ tự động bỏ qua khi lưu ca.',
       }
@@ -506,7 +509,7 @@ export default function EmployeeSchedulingBoard({ weekStartQuery, storeIdQuery }
           emp: matchedInCompany,
           status: 'inactive' as const,
           cleanedName: cleaned,
-          badgeLabel: `🚫 Đã nghỉ việc / ngưng hoạt động`,
+          badgeLabel: `Đã nghỉ việc / ngưng hoạt động`,
           badgeColor: 'bg-rose-50 text-rose-700 border-rose-300',
           reasonText: `Nhân viên ${matchedInCompany.full_name} (${storeName}) hiện đang ở trạng thái ngừng hoạt động.`,
         }
@@ -516,7 +519,7 @@ export default function EmployeeSchedulingBoard({ weekStartQuery, storeIdQuery }
         emp: matchedInCompany,
         status: 'other_store' as const,
         cleanedName: cleaned,
-        badgeLabel: `📍 Thuộc ${storeName}`,
+        badgeLabel: `Thuộc ${storeName}`,
         badgeColor: 'bg-purple-50 text-purple-800 border-purple-300',
         reasonText: `Nhân viên thuộc ${storeName}. Bạn có thể chọn để xếp ca mượn nhân sự / làm việc chéo chi nhánh.`,
         otherStoreName: storeName,
@@ -541,7 +544,7 @@ export default function EmployeeSchedulingBoard({ weekStartQuery, storeIdQuery }
       emp: null,
       status: 'not_found' as const,
       cleanedName: cleaned,
-      badgeLabel: `⚠️ Cần ghép tay`,
+      badgeLabel: `Cần ghép tay`,
       badgeColor: 'bg-amber-50 text-amber-800 border-amber-300',
       reasonText: `Không tìm thấy nhân viên "${cleaned}" trong cơ sở này.`,
       suggestedEmp: maxOverlap > 0 ? bestMatch : null,

@@ -61,7 +61,7 @@ export default function TrialEvaluatePage() {
     : user.role === 'store_manager' ? 'manager' : 'mentor'
 
   return (
-    <AppShell title="👶 Đánh giá thử việc" backHref="/kpi/evaluate">
+    <AppShell title="Đánh giá thử việc" backHref="/kpi/evaluate">
       <div className="space-y-4">
         <Link href="/kpi/review" className="inline-flex items-center gap-1 text-sm no-underline"
           style={{ color: 'var(--primary)' }}>
@@ -119,7 +119,7 @@ export default function TrialEvaluatePage() {
               existingEvaluatorScores={selectedEval.evaluator_scores}
               onSubmit={(scores, comment) => {
                 submitEvaluatorScore(selectedEval.id, user.id, myRole, scores, comment)
-                toast.success('✅ Đã gửi đánh giá thử việc!')
+                toast.success('Đã gửi đánh giá thử việc!')
                 refresh()
               }}
             />

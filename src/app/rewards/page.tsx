@@ -21,7 +21,7 @@ export default function RewardsPage() {
 
   if (!hasHydrated) {
     return (
-      <AppShell title="Thưởng phạt 🏆">
+      <AppShell title="Thưởng phạt">
         <div className="flex items-center justify-center min-h-[50vh]">
           <div className="animate-spin rounded-full h-8 w-8 border-2 border-primary-500 border-t-transparent" />
         </div>
@@ -81,7 +81,7 @@ export default function RewardsPage() {
 
             {/* Filter */}
             <div className="flex gap-2">
-              {[{k:'all' as const,l:'Tất cả'},{k:'bonus' as const,l:'🎉 Thưởng'},{k:'penalty' as const,l:'⚠️ Phạt'}].map(({k,l})=>(
+              {[{k:'all' as const,l:'Tất cả'},{k:'bonus' as const,l:'Thưởng'},{k:'penalty' as const,l:'Phạt'}].map(({k,l})=>(
                 <button key={k} className="px-3 py-1.5 rounded-full text-xs font-medium transition-all"
                   style={{
                     background: filter===k ? 'var(--primary-50)' : 'var(--gray-100)',

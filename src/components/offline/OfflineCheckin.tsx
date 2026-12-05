@@ -152,9 +152,9 @@ export function OfflineCheckinCard({ onSuccess, className = '' }: OfflineCheckin
       case 'checking':
         return 'Đang lấy vị trí...'
       case 'success':
-        return '✅ Check-in thành công!'
+        return 'Check-in thành công!'
       case 'error':
-        return `❌ ${error}`
+        return `${error}`
       default:
         return isOnline ? 'Bấm để check-in' : 'Check-in offline'
     }
@@ -257,8 +257,8 @@ export function OfflineCheckinCard({ onSuccess, className = '' }: OfflineCheckin
       {/* Info text */}
       <p className="text-xs text-gray-500 mt-4">
         {isOnline
-          ? '📍 Check-in sẽ được gửi ngay lập tức'
-          : '📱 Check-in sẽ được lưu và đồng bộ khi có mạng'}
+          ? 'Check-in sẽ được gửi ngay lập tức'
+          : 'Check-in sẽ được lưu và đồng bộ khi có mạng'}
       </p>
     </Card>
   )
@@ -320,7 +320,7 @@ export function OfflineCheckinHistory({ className = '' }: OfflineCheckinHistoryP
               'bg-error-100 text-error-700'
             )}>
               {checkin.sync_status === 'pending' ? '⏳ Chờ' :
-               checkin.sync_status === 'synced' ? '✅ OK' : '⚠️ Cần xem'}
+               checkin.sync_status === 'synced' ? 'OK' : 'Cần xem'}
             </div>
           </div>
         </Card>

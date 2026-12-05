@@ -26,7 +26,7 @@ export default function StoreComparisonChart({ period }: Props) {
   return (
     <div className="card p-4 space-y-3 animate-fade-in">
       <h3 className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
-        📊 So sánh cửa hàng — T{period.slice(5)}/{period.slice(0, 4)}
+        So sánh cửa hàng — T{period.slice(5)}/{period.slice(0, 4)}
       </h3>
 
       {/* Bar chart */}
@@ -62,7 +62,7 @@ export default function StoreComparisonChart({ period }: Props) {
       {/* Insights */}
       {sorted.length >= 2 && (
         <div className="text-[11px] px-3 py-2 rounded-lg" style={{ background: '#f0fdf4', color: '#166534' }}>
-          💡 {sorted[0].store_name} dẫn đầu với {Math.round(sorted[0].average_score)} điểm.
+          {sorted[0].store_name} dẫn đầu với {Math.round(sorted[0].average_score)} điểm.
           {sorted.length >= 3 && ` Chênh lệch giữa top 1 và top 3: ${Math.round(sorted[0].average_score - sorted[2].average_score)} điểm.`}
         </div>
       )}

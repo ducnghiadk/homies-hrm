@@ -29,7 +29,7 @@ export default function PayrollCompanyPage() {
 
         {/* Breakdown */}
         <div className="card animate-slide-up">
-          <h3 className="text-sm font-bold mb-3" style={{ color: 'var(--text-primary)' }}>📊 Cơ cấu chi phí</h3>
+          <h3 className="text-sm font-bold mb-3" style={{ color: 'var(--text-primary)' }}>Cơ cấu chi phí</h3>
           {[
             { label: 'Lương cơ bản', value: totalBase, pct: Math.round(totalBase / total * 100), color: 'var(--primary)' },
             { label: 'Phụ cấp & Thưởng', value: mockPayrollByStore.reduce((s, p) => s + p.total_allowance + p.total_bonus, 0), pct: 15, color: '#1E9E57' },
@@ -50,7 +50,7 @@ export default function PayrollCompanyPage() {
 
         {/* History */}
         <div className="card animate-slide-up" style={{ animationDelay: '0.1s' }}>
-          <h3 className="text-sm font-bold mb-3" style={{ color: 'var(--text-primary)' }}>📅 Lịch sử bảng lương</h3>
+          <h3 className="text-sm font-bold mb-3" style={{ color: 'var(--text-primary)' }}>Lịch sử bảng lương</h3>
           <div className="space-y-2">
             {mockPayrollHistory.map(h => (
               <div key={h.period} className="flex items-center gap-3 p-3 rounded-xl" style={{ background: 'var(--gray-50)' }}>

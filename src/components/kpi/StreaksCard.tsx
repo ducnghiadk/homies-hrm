@@ -19,12 +19,12 @@ export default function StreaksCard({ streaks }: StreaksCardProps) {
 
   return (
     <div className="card p-4 space-y-3 animate-fade-in">
-      <h3 className="text-xs font-bold flex items-center gap-1">🏆 Thành tích nổi bật</h3>
+      <h3 className="text-xs font-bold flex items-center gap-1">Thành tích nổi bật</h3>
 
       {topPerf.length > 0 && (
         <div>
           <div className="text-[10px] font-bold uppercase mb-1.5" style={{ color: '#dc2626' }}>
-            🔥 Chuỗi Top Performer
+            Chuỗi Top Performer
           </div>
           <div className="flex flex-wrap gap-2">
             {topPerf.map(s => (
@@ -40,7 +40,7 @@ export default function StreaksCard({ streaks }: StreaksCardProps) {
       {consistent.length > 0 && (
         <div>
           <div className="text-[10px] font-bold uppercase mb-1.5" style={{ color: '#059669' }}>
-            ⭐ KPI ≥ 85 liên tục
+            KPI ≥ 85 liên tục
           </div>
           <div className="flex flex-wrap gap-2">
             {consistent.map(s => (

@@ -60,7 +60,7 @@ export default function AutoSchedulePage() {
         </div>
 
         <div className="card animate-slide-up">
-          <h3 className="text-sm font-bold mb-3" style={{ color: 'var(--text-primary)' }}>📋 Đề xuất lịch</h3>
+          <h3 className="text-sm font-bold mb-3" style={{ color: 'var(--text-primary)' }}>Đề xuất lịch</h3>
           {mockAutoScheduleOutput.map((s, i) => (
             <div key={i} className="flex items-center gap-3 p-2 rounded-lg mb-1" style={{ background: 'var(--gray-50)' }}>
               <div className="flex-1">
@@ -81,7 +81,7 @@ export default function AutoSchedulePage() {
         </div>
 
         <div className="card animate-slide-up" style={{ animationDelay: '0.05s' }}>
-          <h3 className="text-sm font-bold mb-3" style={{ color: 'var(--text-primary)' }}>📍 Địa điểm làm việc</h3>
+          <h3 className="text-sm font-bold mb-3" style={{ color: 'var(--text-primary)' }}>Địa điểm làm việc</h3>
           {mockWorkLocations.map(loc => (
             <div key={loc.id} className="flex items-center gap-3 p-2 rounded-lg mb-1" style={{ background: 'var(--gray-50)' }}>
               <MapPin size={14} style={{ color: 'var(--primary)' }} />

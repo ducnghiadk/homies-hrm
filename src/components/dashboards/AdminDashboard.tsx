@@ -73,7 +73,7 @@ export default function AdminDashboard() {
     try {
       await new Promise(resolve => setTimeout(resolve, 800))
       setPendingLeaves(prev => prev.filter(l => l.id !== approveDialog.leaveId))
-      toast.success('✅ Đã duyệt đơn nghỉ phép', {
+      toast.success('Đã duyệt đơn nghỉ phép', {
         description: 'Nhân viên sẽ nhận được thông báo.',
       })
       setApproveDialog({ isOpen: false, leaveId: null })
@@ -90,7 +90,7 @@ export default function AdminDashboard() {
     try {
       await new Promise(resolve => setTimeout(resolve, 800))
       setPendingLeaves(prev => prev.filter(l => l.id !== rejectDialog.leaveId))
-      toast.success('❌ Đã từ chối đơn nghỉ phép', {
+      toast.success('Đã từ chối đơn nghỉ phép', {
         description: data?.reason ? `Lý do: ${data.reason}` : undefined,
       })
       setRejectDialog({ isOpen: false, leaveId: null })

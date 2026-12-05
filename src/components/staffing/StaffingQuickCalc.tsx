@@ -52,7 +52,7 @@ export default function StaffingQuickCalc({ onApply, onViewDetail }: Props) {
       total: result.perShift,
     }))
     applyCalculation('store-001', shifts)
-    showToast('✅ Đã cập nhật định biên thành công')
+    showToast('Đã cập nhật định biên thành công')
     onApply?.()
   }
 

@@ -56,7 +56,7 @@ export default function TeamChatPage() {
             <button key={t} onClick={() => setTab(t)}
               className="flex-1 py-2.5 rounded-xl text-sm font-medium transition-all"
               style={{ background: tab === t ? 'var(--primary)' : 'var(--gray-100)', color: tab === t ? '#fff' : 'var(--text-secondary)' }}>
-              {t === 'groups' ? '👥 Nhóm' : '💬 Tin nhắn'}
+              {t === 'groups' ? 'Nhóm' : 'Tin nhắn'}
             </button>
           ))}
         </div>

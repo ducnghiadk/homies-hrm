@@ -30,7 +30,7 @@ export default function TaskReportPage() {
         </div>
 
         <div className="card animate-slide-up">
-          <h3 className="text-sm font-bold mb-3" style={{ color: 'var(--text-primary)' }}>📊 Hoàn thành theo checklist</h3>
+          <h3 className="text-sm font-bold mb-3" style={{ color: 'var(--text-primary)' }}>Hoàn thành theo checklist</h3>
           {d.by_template.map(tpl => {
             const color = tpl.completion >= 90 ? '#1E9E57' : tpl.completion >= 70 ? '#F6C85F' : '#D9381E'
             return (
@@ -48,7 +48,7 @@ export default function TaskReportPage() {
         </div>
 
         <div className="card animate-slide-up" style={{ animationDelay: '0.05s' }}>
-          <h3 className="text-sm font-bold mb-3" style={{ color: 'var(--text-primary)' }}>🔥 Sự cố</h3>
+          <h3 className="text-sm font-bold mb-3" style={{ color: 'var(--text-primary)' }}>Sự cố</h3>
           <div className="grid grid-cols-3 gap-2 text-center">
             <div><div className="text-lg font-bold" style={{ color: 'var(--primary)' }}>{d.incidents.total}</div><div className="text-xs" style={{ color: 'var(--text-muted)' }}>Tổng</div></div>
             <div><div className="text-lg font-bold text-emerald-500">{d.incidents.resolved}</div><div className="text-xs" style={{ color: 'var(--text-muted)' }}>Xử lý</div></div>

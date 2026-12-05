@@ -47,7 +47,7 @@ export default function OvertimeRequestPage() {
                 background: tab === t ? 'var(--primary)' : 'var(--gray-100)',
                 color: tab === t ? '#fff' : 'var(--text-secondary)',
               }}>
-              {t === 'list' ? '📋 Danh sách' : '➕ Đăng ký mới'}
+              {t === 'list' ? 'Danh sách' : 'Đăng ký mới'}
             </button>
           ))}
         </div>
@@ -102,9 +102,9 @@ export default function OvertimeRequestPage() {
                           </span>
                         </div>
                         <div className="text-xs mt-1" style={{ color: 'var(--text-secondary)' }}>
-                          📅 {r.date} • ⏰ {r.start_time} → {r.end_time} ({r.hours}h)
+                          {r.date} • ⏰ {r.start_time} → {r.end_time} ({r.hours}h)
                         </div>
-                        <div className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>💬 {r.reason}</div>
+                        <div className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>{r.reason}</div>
                       </div>
                     </div>
                   </div>

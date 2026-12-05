@@ -25,6 +25,12 @@ export async function GET(req: NextRequest) {
         { status: 404 }
       )
     }
+    if (store.is_active === false) {
+      return NextResponse.json(
+        { success: false, error: 'Chi nhánh này đang tạm dừng hoạt động, không tạo mã QR chấm công.' },
+        { status: 400 }
+      )
+    }
 
     const timestamp = Date.now()
     const nonce = crypto.randomBytes(4).toString('hex')

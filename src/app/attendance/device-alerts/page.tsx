@@ -5,9 +5,9 @@ import { mockDeviceAlerts } from '@/lib/mock-data-attendance'
 import { AlertTriangle, Smartphone } from 'lucide-react'
 
 const resolutionMap: Record<string, { l: string; c: string }> = {
-  unresolved: { l: '⚠️ Chưa xử lý', c: '#F6C85F' },
-  valid: { l: '✅ Hợp lệ', c: '#1E9E57' },
-  fraud: { l: '🔴 Gian lận', c: '#D9381E' },
+  unresolved: { l: 'Chưa xử lý', c: '#F6C85F' },
+  valid: { l: 'Hợp lệ', c: '#1E9E57' },
+  fraud: { l: 'Gian lận', c: '#D9381E' },
 }
 
 export default function DeviceAlertsPage() {
@@ -44,7 +44,7 @@ export default function DeviceAlertsPage() {
                       </span>
                     </div>
                     <div className="text-xs mt-1" style={{ color: 'var(--text-secondary)' }}>
-                      📱 Device ID: {alert.device_id}
+                      Device ID: {alert.device_id}
                     </div>
                     <div className="mt-2 space-y-1">
                       {alert.employees.map(emp => (

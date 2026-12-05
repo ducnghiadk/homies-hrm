@@ -47,7 +47,7 @@ export default function ScoreDiffView({
   return (
     <div className="space-y-3 animate-fade-in">
       <h3 className="text-sm font-bold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
-        ⚖️ So sánh điểm đánh giá
+        So sánh điểm đánh giá
       </h3>
 
       {categories.filter(cat => cat.type !== 'deduction').map(cat => {
@@ -118,14 +118,14 @@ export default function ScoreDiffView({
       {/* Insights */}
       {insights.length > 0 && (
         <div className="px-3 py-2 rounded-xl text-[11px] space-y-1" style={{ background: '#fffbeb', color: '#92400e' }}>
-          <div className="font-bold">💡 Nhận xét</div>
+          <div className="font-bold">Nhận xét</div>
           {insights.map((ins, i) => <div key={i}>• {ins}</div>)}
         </div>
       )}
 
       {/* Summary */}
       <div className="card p-3 space-y-1.5">
-        <h4 className="text-xs font-bold" style={{ color: 'var(--text-secondary)' }}>📊 Tổng kết</h4>
+        <h4 className="text-xs font-bold" style={{ color: 'var(--text-secondary)' }}>Tổng kết</h4>
         <div className="flex justify-between text-xs">
           <span>NV tự đánh giá:</span>
           <span className="font-bold">{Math.round(selfTotal)} điểm</span>

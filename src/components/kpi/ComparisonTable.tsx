@@ -16,7 +16,7 @@ export default function ComparisonTable({ data, period1Label, period2Label, insi
   return (
     <div className="card p-3 space-y-3 animate-fade-in">
       <h4 className="text-xs font-bold flex items-center gap-1">
-        ⚖️ So sánh {period1Label} vs {period2Label}
+        So sánh {period1Label} vs {period2Label}
       </h4>
 
       <div className="overflow-hidden rounded-xl" style={{ border: '1px solid var(--gray-100)' }}>

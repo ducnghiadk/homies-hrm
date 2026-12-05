@@ -918,7 +918,7 @@ function CheckInPageContent() {
                     Đã check-in lúc {checkinRecord && formatTime(checkinRecord.check_in_time!)}{checkinMethod === 'thu_cong' && ' (Chờ quản lý duyệt)'}
                   </div>
                   {checkinRecord?.status === 'late' && (
-                    <p className="text-xs text-warning-600">⚠️ Trễ {checkinRecord.late_minutes} phút</p>
+                    <p className="text-xs text-warning-600">Trễ {checkinRecord.late_minutes} phút</p>
                   )}
                 </>
               )}

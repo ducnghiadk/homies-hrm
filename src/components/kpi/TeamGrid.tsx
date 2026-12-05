@@ -17,7 +17,7 @@ export default function TeamGrid({ summary }: TeamGridProps) {
     <div className="space-y-3 animate-fade-in">
       <div className="flex items-center justify-between">
         <h3 className="text-xs font-bold" style={{ color: 'var(--text-secondary)' }}>
-          👥 Team ({summary.total_employees} người)
+          Team ({summary.total_employees} người)
         </h3>
         <Link href="/kpi/leaderboard" className="text-[10px] font-bold no-underline" style={{ color: 'var(--primary)' }}>
           Xem BXH →
@@ -67,7 +67,7 @@ export default function TeamGrid({ summary }: TeamGridProps) {
       {summary.need_attention.length > 0 && (
         <div className="space-y-2">
           <h4 className="text-[11px] font-bold flex items-center gap-1" style={{ color: '#dc2626' }}>
-            ⚠️ Cần chú ý
+            Cần chú ý
           </h4>
           {summary.need_attention.map(emp => (
             <div key={emp.employee_id} className="card p-2.5 space-y-1" style={{ background: '#fef2f2' }}>

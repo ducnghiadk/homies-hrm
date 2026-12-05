@@ -113,7 +113,7 @@ export default function ViolationLogForm({ employees, storeId, loggedBy, loggedB
           {/* Critical warning */}
           {selectedType.severity === 'critical' && (
             <div className="p-2 rounded-xl text-xs font-semibold" style={{ background: '#fee2e2', color: '#991b1b' }}>
-              ⚠️ Đây là lỗi nghiêm trọng! CEO sẽ được thông báo.
+              Đây là lỗi nghiêm trọng! CEO sẽ được thông báo.
             </div>
           )}
 
@@ -128,7 +128,7 @@ export default function ViolationLogForm({ employees, storeId, loggedBy, loggedB
                     background: logMode === mode ? 'var(--primary)' : 'var(--gray-100)',
                     color: logMode === mode ? '#fff' : 'var(--text-secondary)',
                   }}>
-                  {mode === 'realtime' ? '⚡ Real-time' : '📅 Bổ sung cuối tháng'}
+                  {mode === 'realtime' ? 'Real-time' : 'Bổ sung cuối tháng'}
                 </button>
               ))}
             </div>
@@ -176,7 +176,7 @@ export default function ViolationLogForm({ employees, storeId, loggedBy, loggedB
             </div>
             <div className="flex justify-between">
               <span className="text-xs" style={{ color: 'var(--text-muted)' }}>Chế độ</span>
-              <span className="text-xs font-semibold">{logMode === 'realtime' ? '⚡ Real-time' : '📅 Cuối tháng'}</span>
+              <span className="text-xs font-semibold">{logMode === 'realtime' ? 'Real-time' : 'Cuối tháng'}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-xs" style={{ color: 'var(--text-muted)' }}>Thời điểm</span>
@@ -198,7 +198,7 @@ export default function ViolationLogForm({ employees, storeId, loggedBy, loggedB
             <button onClick={handleSubmit}
               className="flex-1 py-2.5 rounded-xl text-sm font-bold text-white"
               style={{ background: '#D9381E' }}>
-              ⚠️ Ghi nhận lỗi
+              Ghi nhận lỗi
             </button>
           </div>
           <button onClick={onCancel} className="w-full text-center text-xs py-1" style={{ color: 'var(--text-muted)' }}>
