@@ -17,7 +17,7 @@ export default function MobileSummaryBar({
 }: MobileSummaryBarProps) {
   return (
     <div className="
-      fixed bottom-0 inset-x-0 z-40
+      fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] lg:bottom-0 inset-x-0 z-40
       bg-white/95 backdrop-blur-md border-t border-gray-200
       px-4 py-3
       safe-bottom

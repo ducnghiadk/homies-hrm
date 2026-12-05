@@ -345,9 +345,9 @@ function OrganizationSettingsContent() {
     coordsLockedRef.current = true
     setStoreForm(prev => ({ ...prev, latitude: lat, longitude: lng }))
     void fillAddressFromCoordinates(lat, lng)
-    setAutoCoordStatus(`📌 Đã cập nhật ${source}: ${lat}, ${lng}`)
+    setAutoCoordStatus(`Đã cập nhật ${source}: ${lat}, ${lng}`)
     setCoordError(null)
-    showToast(`📌 Đã cập nhật tọa độ: ${lat}, ${lng}`)
+    showToast(`Đã cập nhật tọa độ: ${lat}, ${lng}`)
   }
 
   // Đọc tọa độ từ link Google Maps (kể cả link rút gọn maps.app.goo.gl) hoặc chữ "10.82, 106.76"
@@ -428,7 +428,7 @@ function OrganizationSettingsContent() {
           ? `Đã lấy tọa độ GPS (sai số khoảng ${accuracy} m): ${lat}, ${lng}`
           : `Đã lấy tọa độ GPS: ${lat}, ${lng}`
       )
-      showToast('📍 Đã lấy tọa độ GPS thực tế!')
+      showToast('Đã lấy tọa độ GPS thực tế!')
     }
 
     const explain = (err: GeolocationPositionError) => {
@@ -626,7 +626,7 @@ function OrganizationSettingsContent() {
                                 : 'bg-gray-200 text-gray-600'
                             }`}
                           >
-                            {store.is_active ? '🟢 Đang hoạt động' : '⚪ Tạm ngưng'}
+                            {store.is_active ? 'Đang hoạt động' : 'Tạm ngưng'}
                           </span>
                         </div>
                       </div>
@@ -718,7 +718,7 @@ function OrganizationSettingsContent() {
       {/* MODAL ADD / EDIT STORE WITH 4-LEVEL ADMINISTRATIVE ADDRESS PICKER */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-2xl max-h-[92vh] overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain">
             <div className="flex items-center justify-between border-b pb-3">
               <h2 className="font-bold text-base text-[#001D3D]">
                 {editingStore ? 'Chỉnh sửa Cửa hàng' : 'Thêm Cửa hàng mới'}
@@ -869,7 +869,7 @@ function OrganizationSettingsContent() {
                     className="px-2.5 py-1.5 bg-[#2F6FA8] text-white hover:bg-[#1D3E61] rounded-lg text-xs font-bold flex items-center gap-1 shadow-sm transition-all disabled:opacity-50 shrink-0"
                   >
                     <Navigation size={13} />
-                    <span>{isLocating ? 'Đang định vị...' : '📍 Lấy GPS vị trí này'}</span>
+                    <span>{isLocating ? 'Đang định vị...' : 'Lấy GPS vị trí này'}</span>
                   </button>
                 </div>
 
@@ -911,7 +911,7 @@ function OrganizationSettingsContent() {
                       disabled={isResolvingLink}
                       className="px-2.5 py-1.5 bg-[#E6F0FA] text-[#2F6FA8] hover:bg-[#2F6FA8] hover:text-white rounded-lg text-xs font-bold shrink-0 transition-colors disabled:opacity-50"
                     >
-                      {isResolvingLink ? 'Đang đọc link...' : '📌 Cập nhật'}
+                      {isResolvingLink ? 'Đang đọc link...' : 'Cập nhật'}
                     </button>
                   </div>
                 </div>
@@ -958,7 +958,7 @@ function OrganizationSettingsContent() {
                     className="text-[11px] font-bold text-[#2F6FA8] hover:underline flex items-center gap-1"
                   >
                     <Map size={12} />
-                    <span>🗺️ Xem thử ghim vị trí này trên Google Maps</span>
+                    <span>Xem thử ghim vị trí này trên Google Maps</span>
                     <ExternalLink size={11} />
                   </a>
                 </div>
@@ -1011,7 +1011,7 @@ function OrganizationSettingsContent() {
                 </label>
               </div>
 
-              <div className="flex gap-2 pt-3">
+              <div className="sticky -bottom-5 z-10 -mx-5 -mb-5 flex gap-2 border-t border-gray-100 bg-white px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
                 <Button
                   type="button"
                   variant="outline"
