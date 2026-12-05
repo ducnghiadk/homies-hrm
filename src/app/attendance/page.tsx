@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import AppShell from '@/components/layout/AppShell'
 import { useMounted } from '@/hooks/useMounted'
+import { useStores } from '@/hooks/useStores'
 import { 
   mockPositions, 
   mockStores, 
@@ -202,6 +203,9 @@ export default function AttendanceTimesheetPage() {
 
   // Bộ lọc thời gian & chi nhánh
   const [activeStoreId, setActiveStoreId] = useState<string>('store-001')
+  // Danh sách chi nhánh thật từ máy chủ; mặc định mở quán của người dùng (hoặc quán đang hoạt động đầu tiên)
+  const { stores: activeStoreList, allStores, version: storesVersion } = useStores()
+  const [defaultStoreApplied, setDefaultStoreApplied] = useState(false)
   const [selectedPositionId, setSelectedPositionId] = useState<string>('ALL')
   const [searchQuery, setSearchQuery] = useState<string>('')
   const [weekOffset, setWeekOffset] = useState<number>(0)
@@ -266,6 +270,16 @@ export default function AttendanceTimesheetPage() {
 
   // Selector Chi nhánh & Tháng/Năm cho Modal Import
   const [importSelectedStoreId, setImportSelectedStoreId] = useState<string>('store-001')
+  // Lần đầu có danh sách chi nhánh thật: chọn quán của người dùng (hoặc quán đang hoạt động đầu tiên)
+  if (storesVersion !== 0 && !defaultStoreApplied) {
+    setDefaultStoreApplied(true)
+    const ownStore = activeStoreList.find(s => s.id === user?.store_id)
+    const nextStoreId = ownStore?.id || activeStoreList[0]?.id
+    if (nextStoreId && (ownStore || !activeStoreList.some(s => s.id === activeStoreId)) && nextStoreId !== activeStoreId) {
+      setActiveStoreId(nextStoreId)
+      setImportSelectedStoreId(nextStoreId)
+    }
+  }
   const [autoDetectedStoreName, setAutoDetectedStoreName] = useState<string | null>(null)
   const [importSelectedMonth, setImportSelectedMonth] = useState<number>(7)
   const [importSelectedYear, setImportSelectedYear] = useState<number>(2026)
@@ -535,7 +549,7 @@ export default function AttendanceTimesheetPage() {
         const count = (typeof json.synced_from_ipos_count === 'number' && json.synced_from_ipos_count > 0)
           ? json.synced_from_ipos_count
           : (json.count || (Array.isArray(json.data) ? json.data.length : 0))
-        const storeName = syncStoreTarget === 'store-001' ? 'Hồ Bá Phấn' : syncStoreTarget === 'store-002' ? 'Đường 429' : 'Cả 2 chi nhánh (HBP + 429)'
+        const storeName = syncStoreTarget === 'ALL' ? 'Tất cả chi nhánh' : (allStores.find(st => st.id === syncStoreTarget)?.name.replace('Homies Milk Tea - ', '') || syncStoreTarget)
         const srcLabel = json.source === 'ipos_cloud' ? 'đám mây App iPOS' : 'kho dữ liệu máy chủ'
 
         let msg = ''
@@ -2117,9 +2131,9 @@ export default function AttendanceTimesheetPage() {
                 onChange={e => setActiveStoreId(e.target.value)}
                 className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-bold text-gray-800 shadow-2xs focus:outline-hidden focus:ring-2 focus:ring-[#2F6FA8]"
               >
-                {getStoresList().map(store => (
+                {allStores.map(store => (
                   <option key={store.id} value={store.id}>
-                    {store.name}
+                    {store.name}{store.is_active === false ? ' (tạm dừng)' : ''}
                   </option>
                 ))}
               </select>
@@ -4112,7 +4126,7 @@ export default function AttendanceTimesheetPage() {
                     onChange={e => setSyncStoreTarget(e.target.value)}
                     className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-bold text-gray-800 shadow-2xs focus:border-[#2F6FA8] focus:outline-hidden focus:ring-2 focus:ring-[#2F6FA8]/20"
                   >
-                    <option value="ALL">Tất cả chi nhánh (Hồ Bá Phấn + Đường 429)</option>
+                    <option value="ALL">Tất cả chi nhánh</option>
                     {getStoresList().map(store => (
                       <option key={store.id} value={store.id}>
                         {store.name}

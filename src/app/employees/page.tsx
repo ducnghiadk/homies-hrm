@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import AppShell from '@/components/layout/AppShell'
 import { Avatar } from '@/components/ui/Avatar'
-import { getPositionById, getStoreById, getStoresList, isStoreMatch } from '@/lib/mock-data'
+import { getPositionById, getStoreById, getStoreDisplayName, getStoresList, isStoreMatch } from '@/lib/mock-data'
 import { storeAdapter, employeeAdapter } from '@/lib/adapters'
 import { EmployeeService, getDepartmentName, getDefaultSecondaryPositions } from '@/lib/services/employee-service'
 import { useAuthStore, type AuthUser } from '@/store/auth-store'
@@ -219,8 +219,8 @@ const getDepartmentLabel = (positionId?: string, role?: AuthUser['role']) => {
 }
 
 const getStoreLabel = (storeId?: string) => {
-  const storeName = getStoreById(storeId || '')?.name
-  return storeName ? storeName.replace('Homies Milk Tea - ', '') : 'Chưa phân bổ'
+  const store = getStoreById(storeId || '')
+  return store ? getStoreDisplayName(store) : 'Chưa phân bổ'
 }
 
 export type ColumnKey =

@@ -5,7 +5,7 @@
 
 import { isRealDbMode } from './repository-config'
 import { supabase } from '../supabase'
-import { mockStores, type Store } from '../mock-data'
+import { mockStores, replaceStoresFromServer, type Store } from '../mock-data'
 
 const STORE_ID_MAP: Record<string, string> = {
   'store-001': 'c0000000-0000-0000-0000-000000000001',
@@ -27,20 +27,16 @@ export type StoreWithWifi = Store & {
 function mapStoreRow(row: Record<string, unknown>): StoreWithWifi {
   const rawId = String(row.id || '')
   const storeId = REVERSE_STORE_MAP[rawId] || rawId
-  let lat = Number(row.vi_do || row.latitude || 10.8)
-  let lng = Number(row.kinh_do || row.longitude || 106.7)
-  let radius = Number(row.ban_kinh_met || row.ban_kinh_checkin || 100)
-
-  // Khóa cứng tọa độ thực tế cơ sở Đường 429 nếu DB trả về tọa độ cũ bị lệch sang Q.10
-  if (storeId === 'store-002' || storeId === 'c0000000-0000-0000-0000-000000000002' || String(row.name || '').includes('429')) {
-    lat = 10.84478
-    lng = 106.78652
-    radius = 100
-  } else if (storeId === 'store-001' || storeId === 'c0000000-0000-0000-0000-000000000001' || String(row.name || '').includes('Bá Phấn')) {
-    lat = 10.822435
-    lng = 106.762649
-    radius = 100
-  }
+  const lat = Number(row.vi_do || row.latitude || 10.8)
+  const lng = Number(row.kinh_do || row.longitude || 106.7)
+  const radius = Number(row.ban_kinh_met || row.ban_kinh_checkin || row.checkin_radius_meters || 100)
+  // Máy chủ trả `is_active`; Supabase cũ trả `trang_thai`
+  const isActive =
+    typeof row.is_active === 'boolean'
+      ? row.is_active
+      : typeof row.trang_thai === 'string'
+        ? row.trang_thai !== 'ngung_hoat_dong'
+        : true
 
   return {
     id: storeId,
@@ -51,43 +47,60 @@ function mapStoreRow(row: Record<string, unknown>): StoreWithWifi {
     longitude: lng,
     checkin_radius_meters: radius,
     phone: String(row.so_dien_thoai || ''),
-    is_active: Boolean(row.trang_thai === 'hoat_dong' || row.trang_thai !== 'ngung_hoat_dong'),
+    is_active: isActive,
     pin_code: typeof row.pin_code === 'string' ? row.pin_code : (typeof row.ma_pin === 'string' ? row.ma_pin : undefined),
     wifi_ssid: typeof row.wifi_ssid === 'string' && row.wifi_ssid.trim() ? row.wifi_ssid : undefined,
     wifi_bssid: typeof row.wifi_bssid === 'string' && row.wifi_bssid.trim() ? row.wifi_bssid : undefined,
   }
 }
 
+let inflightAllStores: Promise<StoreWithWifi[]> | null = null
+
+/** Tải toàn bộ chi nhánh (kể cả quán tạm dừng) và cập nhật danh sách dùng chung trong trình duyệt. */
+async function loadAllStores(): Promise<StoreWithWifi[]> {
+  if (isRealDbMode()) {
+    try {
+      const { data, error } = await supabase.from('cua_hang').select('*').order('ngay_tao', { ascending: true })
+      if (!error && data && data.length > 0) {
+        const list = data.map((row: Record<string, unknown>) => mapStoreRow(row))
+        replaceStoresFromServer(list)
+        return list
+      }
+    } catch {
+      // Supabase error, proceed to fallback
+    }
+  }
+
+  if (typeof window !== 'undefined') {
+    try {
+      const res = await fetch('/api/stores?include_inactive=1', { cache: 'no-store' })
+      if (res.ok) {
+        const json = await res.json()
+        const list = Array.isArray(json) ? json : (Array.isArray(json?.data) ? json.data : [])
+        if (list.length > 0) {
+          const mapped = list.map((row: Record<string, unknown>) => mapStoreRow(row))
+          replaceStoresFromServer(mapped)
+          return mapped
+        }
+      }
+    } catch {
+      // API error, proceed to mockStores
+    }
+  }
+
+  return mockStores
+}
+
 export const storeAdapter = {
-  async getStores(): Promise<StoreWithWifi[]> {
-    if (isRealDbMode()) {
-      try {
-        const { data, error } = await supabase.from('cua_hang').select('*').order('ngay_tao', { ascending: true })
-        if (!error && data && data.length > 0) {
-          return data.map((row: Record<string, unknown>) => mapStoreRow(row))
-        }
-      } catch {
-        // Supabase error, proceed to fallback
-      }
+  /** Danh sách chi nhánh. Mặc định chỉ quán đang hoạt động; `includeInactive` để lấy cả quán tạm dừng. */
+  async getStores(options: { includeInactive?: boolean } = {}): Promise<StoreWithWifi[]> {
+    if (!inflightAllStores) {
+      inflightAllStores = loadAllStores().finally(() => {
+        inflightAllStores = null
+      })
     }
-
-    // Try server API first if running in browser
-    if (typeof window !== 'undefined') {
-      try {
-        const res = await fetch('/api/stores')
-        if (res.ok) {
-          const json = await res.json()
-          const list = Array.isArray(json) ? json : (Array.isArray(json?.data) ? json.data : [])
-          if (list.length > 0) {
-            return list.map((row: Record<string, unknown>) => mapStoreRow(row))
-          }
-        }
-      } catch {
-        // API error, proceed to mockStores
-      }
-    }
-
-    return mockStores
+    const all = await inflightAllStores
+    return options.includeInactive ? all : all.filter((s) => s.is_active !== false)
   },
 
   async getStoreById(id: string): Promise<StoreWithWifi | null> {
@@ -102,7 +115,7 @@ export const storeAdapter = {
       }
     }
 
-    const stores = await this.getStores()
+    const stores = await this.getStores({ includeInactive: true })
     const legacyId = REVERSE_STORE_MAP[id] || id
     return stores.find(s => s.id === legacyId || s.id === id) || null
   },

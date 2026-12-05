@@ -15,7 +15,7 @@ interface BSCStrategyMapProps {
   period?: string
 }
 
-export default function BSCStrategyMap({ storeId = 'store-001', period = '2026-07' }: BSCStrategyMapProps) {
+export default function BSCStrategyMap({ storeId = '', period = '2026-07' }: BSCStrategyMapProps) {
   const [actualRevenueMonthly, setActualRevenueMonthly] = React.useState(255440000)
 
   React.useEffect(() => {

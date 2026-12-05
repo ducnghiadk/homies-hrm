@@ -75,6 +75,9 @@ export async function POST(req: NextRequest) {
         { status: 404 }
       )
     }
+    if (store.is_active === false) {
+      return NextResponse.json({ success: false, error: 'Chi nhánh này đang tạm dừng hoạt động, không thể chấm công vào ca tại đây.' }, { status: 400 })
+    }
 
     // 2. Tìm thông tin nhân viên
     const employee = db.employees.find((e) => e.id === effectiveEmployeeId)

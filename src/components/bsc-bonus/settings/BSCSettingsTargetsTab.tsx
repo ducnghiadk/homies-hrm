@@ -8,6 +8,8 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { bscAdapter } from '@/lib/adapters/bsc-adapter'
+import { storeOptionsWithCurrent, useStores } from '@/hooks/useStores'
+import { getStoreById, getStoreDisplayName } from '@/lib/mock-data'
 
 interface BSCSettingsTargetsTabProps {
   selectedStoreId: string
@@ -55,6 +57,7 @@ export default function BSCSettingsTargetsTab({
   isCEOOrHR,
   onNotify,
 }: BSCSettingsTargetsTabProps) {
+  const { stores: activeStores, allStores } = useStores()
   const [periodScope, setPeriodScope] = useState<'range_months' | 'single_month' | 'progressive_roadmap'>('progressive_roadmap')
 
   // Bảng Lộ Trình Tinh Gọn (Lean)
@@ -177,7 +180,7 @@ export default function BSCSettingsTargetsTab({
           valid_to: item.period,
         })
       }
-      onNotify(`Đã lưu Lộ Trình 6 Tháng cho ${selectedStoreId === 'store-001' ? 'Homies Hồ Bá Phấn' : 'Homies Chi Nhánh 429'}!`)
+      onNotify(`Đã lưu Lộ Trình 6 Tháng cho ${getStoreById(selectedStoreId)?.name || 'chi nhánh đã chọn'}!`)
       return
     }
 
@@ -223,8 +226,9 @@ export default function BSCSettingsTargetsTab({
               onChange={e => setSelectedStoreId(e.target.value)}
               className="px-2.5 py-1.5 rounded-xl border border-gray-200 bg-gray-50 font-bold text-gray-800 text-xs outline-none focus:border-[#2F6FA8]"
             >
-              <option value="store-001">Homies Hồ Bá Phấn</option>
-              <option value="store-002">Homies Chi Nhánh 429</option>
+              {storeOptionsWithCurrent(activeStores, allStores, selectedStoreId).map(s => (
+                <option key={s.id} value={s.id}>{getStoreDisplayName(s)}</option>
+              ))}
             </select>
 
             <select

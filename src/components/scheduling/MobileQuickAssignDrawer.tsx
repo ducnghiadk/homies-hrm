@@ -5,6 +5,7 @@ import { Zap, X, Calendar, Clock, User, Check, CheckCircle2, AlertCircle } from 
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
 import { useAuthStore } from '@/store/auth-store'
+import { useStores } from '@/hooks/useStores'
 
 interface Props {
   storeId?: string | null
@@ -54,7 +55,8 @@ function getLocalWeekStart(rawWeekStart?: string | null): string {
   return formatLocalDateKey(base)
 }
 
-export default function MobileQuickAssignDrawer({ storeId = 'store-001', weekStart, onSuccess }: Props) {
+export default function MobileQuickAssignDrawer({ storeId, weekStart, onSuccess }: Props) {
+  const { stores: activeStores } = useStores()
   const { user } = useAuthStore()
   const [isOpen, setIsOpen] = useState(false)
   const [selectedDayOffset, setSelectedDayOffset] = useState(0) // 0: Thứ 2 ... 6: Chủ nhật
@@ -69,7 +71,7 @@ export default function MobileQuickAssignDrawer({ storeId = 'store-001', weekSta
     isWeekPublished: boolean
   }>({ key: '', employees: [], isWeekPublished: false })
 
-  const targetStore = storeId || 'store-001'
+  const targetStore = storeId || user?.store_id || activeStores[0]?.id || ''
   const targetWeekStart = useMemo(() => getLocalWeekStart(weekStart), [weekStart])
   const fetchKey = isOpen ? `${targetStore}|${targetWeekStart}` : ''
 

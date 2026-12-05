@@ -20,6 +20,7 @@ import { bscAdapter } from '@/lib/adapters/bsc-adapter'
 import { calculateStoreBSC } from '@/lib/bsc-engine'
 import type { BSCRevenueTarget } from '@/lib/bsc-types'
 import { useAuthStore } from '@/store/auth-store'
+import { getStoreById } from '@/lib/mock-data'
 import BSCMonthlyImportModal from './BSCMonthlyImportModal'
 
 interface BSCMonthlyInputFormProps {
@@ -239,7 +240,7 @@ export default function BSCMonthlyInputForm({
   const currentFormTarget: BSCRevenueTarget = {
     ...(targetData || {
       store_id: storeId,
-      store_name: (storeId === 'store-001' ? 'Homies Hồ Bá Phấn' : 'Homies Chi Nhánh 429'),
+      store_name: getStoreById(storeId)?.name || storeId,
       period,
       days_in_month: daysInMonth,
     }),

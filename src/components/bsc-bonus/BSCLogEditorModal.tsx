@@ -177,7 +177,7 @@ export default function BSCLogEditorModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
-    const storePrefix = storeId === 'store-001' ? 'HBP' : '429'
+    const storePrefix = storeId === 'store-001' ? 'HBP' : storeId === 'store-002' ? '429' : storeId.replace(/^store-/, '').toUpperCase().slice(-8)
     const eventId = `ERR-${storePrefix}-${period.replace('-', '')}-${String(Math.floor(Math.random() * 8999 + 1000))}`
     const subObj = bscSubErrorCatalog.find(s => s.id === selectedSubErrorId)
     const formattedOccurred = `${occurredDate} ${occurredTime}`

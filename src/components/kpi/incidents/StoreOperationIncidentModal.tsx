@@ -21,7 +21,8 @@ import {
 import { toast } from 'sonner'
 import { kpiBscSyncService } from '@/lib/services/kpi-bsc-sync-service'
 import { useAuthStore } from '@/store/auth-store'
-import { mockStores } from '@/lib/mock-data'
+import { mockStores, getStoreDisplayName, getStoresList } from '@/lib/mock-data'
+import { storeOptionsWithCurrent, useStores } from '@/hooks/useStores'
 import { EmployeeService } from '@/lib/services/employee-service'
 import { normalizeStoreId, isStoreMatch } from '@/lib/services/violation-permission-service'
 
@@ -90,7 +91,8 @@ export default function StoreOperationIncidentModal({
     return () => unsub()
   }, [])
 
-  const [storeId, setStoreId] = useState(defaultStoreId && defaultStoreId !== 'all' ? defaultStoreId : 'store-001')
+  const [storeId, setStoreId] = useState(defaultStoreId && defaultStoreId !== 'all' ? defaultStoreId : (getStoresList()[0]?.id || ''))
+  const { stores: activeStores, allStores } = useStores()
   const [period, setPeriod] = useState(defaultPeriod || '2026-09')
   const [occurredAt, setOccurredAt] = useState(new Date().toISOString().slice(0, 16))
   const [shiftName, setShiftName] = useState(getShiftFromDateTime(new Date().toISOString()))
@@ -330,8 +332,8 @@ export default function StoreOperationIncidentModal({
                 onChange={(e) => setStoreId(e.target.value)}
                 className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs font-bold text-gray-800 focus:outline-none focus:border-[#2F6FA8]"
               >
-                {mockStores.map(s => (
-                  <option key={s.id} value={s.id}>{s.name}</option>
+                {storeOptionsWithCurrent(activeStores, allStores, storeId).map(s => (
+                  <option key={s.id} value={s.id}>{getStoreDisplayName(s)}</option>
                 ))}
               </select>
             </div>

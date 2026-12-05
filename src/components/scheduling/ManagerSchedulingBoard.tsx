@@ -32,6 +32,7 @@ import {
   isFlexibleAssignment,
   isFlexibleShiftText,
 } from '@/lib/services/scheduling/shift-mapping-memory'
+import { useStores } from '@/hooks/useStores'
 import { useAuthStore, type AuthUser } from '@/store/auth-store'
 import ScheduleStepsCard from '@/components/scheduling/ScheduleStepsCard'
 import readXlsxFile, { readSheet } from 'read-excel-file/browser'
@@ -329,6 +330,8 @@ interface Props {
 export default function ManagerSchedulingBoard({ weekStartQuery, storeIdQuery }: Props) {
   const router = useRouter()
   const { user } = useAuthStore()
+  // Danh sách chi nhánh thật từ máy chủ (quán mới hiện ngay sau khi tải)
+  const { version: storesVersion } = useStores()
   const [selectedStoreId, setSelectedStoreId] = useState<string | null>(null)
   const [weekOffset, setWeekOffset] = useState(0)
   const [refreshKey, setRefreshKey] = useState(0)
@@ -460,7 +463,7 @@ export default function ManagerSchedulingBoard({ weekStartQuery, storeIdQuery }:
     if (!user) return list.filter(store => store.is_active)
     if (['ceo', 'hr_admin'].includes(user.role)) return list.filter(store => store.is_active)
     return list.filter(store => store.id === user.store_id)
-  }, [user])
+  }, [user, storesVersion])
 
   const anchorWeekStart = useMemo(() => weekStartQuery || getWeekStart(), [weekStartQuery])
   const activeWeekStart = useMemo(() => plusDays(anchorWeekStart, weekOffset * 7), [anchorWeekStart, weekOffset])

@@ -37,6 +37,8 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { bscAdapter } from '@/lib/adapters/bsc-adapter'
+import { useStores } from '@/hooks/useStores'
+import { getStoreById, getStoreDisplayName } from '@/lib/mock-data'
 import StoreOperationIncidentModal from '@/components/kpi/incidents/StoreOperationIncidentModal'
 import type { BSCApprovalStatus, BSCOperationErrorRecord, BSCEmployeePersonalData, BSCPersonalErrorRecord } from '@/lib/bsc-types'
 
@@ -56,6 +58,7 @@ export default function BSCLogsTab({ storeId, period }: BSCLogsTabProps) {
   const router = useRouter()
   const [activeSubTab, setActiveSubTab] = useState<SubTab>('by_employee')
   const [selectedStoreFilter, setSelectedStoreFilter] = useState<string>(storeId || 'all')
+  const { stores: activeStores, allStores } = useStores()
   const [employeeFilterMode, setEmployeeFilterMode] = useState<'all' | 'has_errors' | 'clean'>('all')
   const [filterCategory, setFilterCategory] = useState<'all' | 'personal' | 'operation'>('all')
   const [filterStatus, setFilterStatus] = useState<string>('all')
@@ -157,11 +160,15 @@ export default function BSCLogsTab({ storeId, period }: BSCLogsTabProps) {
   }, [viewingProofItem, loadLogs])
 
   // Stores catalog
+  // Danh sách chi nhánh thật (gồm quán tạm dừng để xem lỗi cũ)
   const storesCatalog = [
     { id: 'all', name: 'Tất cả chi nhánh' },
-    { id: 'store-001', name: 'Hồ Bá Phấn (HBP)' },
-    { id: 'store-002', name: 'Chi nhánh 429' },
+    ...allStores.map(s => ({ id: s.id, name: getStoreDisplayName(s) })),
   ]
+  const storeLabelOf = (id?: string) => {
+    const found = getStoreById(id)
+    return found ? getStoreDisplayName(found) : (id || 'Chưa rõ chi nhánh')
+  }
 
   // Flatten personal errors
   const personalLogs: CombinedLogItem[] = empLogsData
@@ -971,7 +978,7 @@ export default function BSCLogsTab({ storeId, period }: BSCLogsTabProps) {
                   </div>
                   <div>
                     <span className="text-gray-400">Chi nhánh: </span>
-                    <strong className="text-gray-800">{viewingProofItem.store_id || 'Homies Hồ Bá Phấn (HBP)'}</strong>
+                    <strong className="text-gray-800">{storeLabelOf(viewingProofItem.store_id)}</strong>
                   </div>
                   <div>
                     <span className="text-gray-400">Ca làm việc: </span>
@@ -1030,7 +1037,7 @@ export default function BSCLogsTab({ storeId, period }: BSCLogsTabProps) {
                       </div>
                       <div className="text-[11px] font-mono text-gray-200 mt-1 flex flex-wrap gap-x-3 gap-y-0.5">
                         <span>📅 {viewingProofItem.occurred_at ? new Date(viewingProofItem.occurred_at).toLocaleString('vi-VN') : 'Không rõ mốc giờ'}</span>
-                        <span>📍 {viewingProofItem.store_id || 'store-001'}</span>
+                        <span>📍 {storeLabelOf(viewingProofItem.store_id)}</span>
                         {viewingProofItem.shift_name && <span>⏰ {viewingProofItem.shift_name}</span>}
                       </div>
                       <div className="text-[10px] text-gray-300 mt-0.5 truncate">
@@ -1275,7 +1282,7 @@ export default function BSCLogsTab({ storeId, period }: BSCLogsTabProps) {
           setEditingLogItem(null)
           void loadLogs()
         }}
-        defaultStoreId={selectedStoreFilter === 'all' ? (storeId || 'store-001') : selectedStoreFilter}
+        defaultStoreId={selectedStoreFilter === 'all' ? (storeId && storeId !== 'all' ? storeId : (activeStores[0]?.id || '')) : selectedStoreFilter}
         defaultPeriod={period}
         editingIncident={editingLogItem}
       />
