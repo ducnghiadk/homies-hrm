@@ -1,4 +1,5 @@
 import type { PitSettings } from '@/lib/payroll/pit'
+import type { CheckinEvidence, EmployeeDevice, IpCandidate, QrUse, StoreSecurityFields } from '@/lib/attendance/checkin-layers'
 import type { OperationSettings } from '@/lib/attendance/operation-settings'
 import type { CareerPathSettings } from '@/lib/career-path/settings'
 import type { CareerPlacement, CareerGradeHistoryEntry } from '@/lib/career-path/placement'
@@ -58,6 +59,15 @@ export interface ServerStore {
   wifi_public_ips?: string[]
   /** Có kiểm tra vị trí GPS trong bán kính không (mặc định có). */
   require_gps?: boolean
+  /** Chấm công nhiều lớp: chế độ, bật/tắt từng lớp, các con số (để trống = không áp dụng). */
+  security_mode?: StoreSecurityFields['security_mode']
+  security_layers?: StoreSecurityFields['security_layers']
+  ip_learn_confirmations?: number | null
+  ip_expire_days?: number | null
+  selfie_retention_days?: number | null
+  gps_min_accuracy_m?: number | null
+  /** Lần cuối mỗi IP Wi-Fi quán được dùng chấm công (để tự gỡ IP cũ). */
+  wifi_ip_last_used?: Record<string, string>
 }
 
 export interface ServerEmployee {
@@ -84,6 +94,8 @@ export interface ServerEmployee {
   id_card_front_url?: string
   id_card_back_url?: string
   health_cert_expiry?: string
+  /** Thời điểm nhân viên đồng ý chụp ảnh khi chấm công. */
+  selfie_consent_at?: string
 }
 
 export interface ServerShiftTemplate {
@@ -250,6 +262,12 @@ export interface ServerAttendanceLog {
   off_schedule?: boolean
   /** Ca ngoài lịch do quản lý ghi nhận thay: lưu mã người ghi nhận (coi như đã duyệt khi xét bậc). */
   off_schedule_approved_by?: string
+  /** Bằng chứng chấm công nhiều lớp (ảnh, thiết bị, IP, GPS) lúc vào ca / tan ca. */
+  check_in_evidence?: CheckinEvidence
+  check_out_evidence?: CheckinEvidence
+  /** Quản lý ghi công hộ: ai ghi và lý do. */
+  manual_by?: string
+  manual_reason?: string
 }
 
 export interface ServerSalarySlip {
@@ -669,6 +687,11 @@ export interface ServerDatabaseSchema {
   /** Đánh giá đồng nghiệp ẩn danh: chỉ máy chủ đọc trực tiếp, người dùng chỉ nhận phần được phép xem. */
   kpi_peer_reviews?: LocalPeerReviewDatabase
   sessions: Record<string, { userId: string; role: string; email: string; createdAt: string; mustChangePassword?: boolean }>
+  /** Chấm công nhiều lớp: điện thoại đã đăng ký, IP Wi-Fi đang chờ xác nhận, mã QR đã dùng. */
+  employee_devices?: EmployeeDevice[]
+  store_ip_candidates?: IpCandidate[]
+  checkin_qr_uses?: QrUse[]
+  checkin_security_meta?: { last_selfie_prune_at?: string }
 }
 
 const DATA_DIR = process.env.VERCEL

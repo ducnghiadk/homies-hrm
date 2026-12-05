@@ -110,6 +110,7 @@ const ROUTE_PERMISSIONS: RoutePermission[] = [
       '/settings/schedule-rules/preferences',
       '/tasks/templates',
       '/settings/wifi',
+      '/attendance/review',
       '/career-path/assessment',
       '/career-path/review',
     ],
