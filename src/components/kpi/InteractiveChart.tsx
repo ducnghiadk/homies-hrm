@@ -32,7 +32,7 @@ export function TrendChart({ trend }: TrendChartProps) {
 
   return (
     <div className="card p-3 animate-fade-in">
-      <h4 className="text-xs font-bold mb-2">📊 Xu hướng KPI</h4>
+      <h4 className="text-xs font-bold mb-2">Xu hướng KPI</h4>
       <svg viewBox={`0 0 ${w} ${h}`} className="w-full" style={{ maxWidth: w }}>
         {/* Grid lines */}
         {[0, 25, 50, 75, 100].map(v => {
@@ -84,7 +84,7 @@ interface CategoryBarChartProps {
 export function CategoryBarChart({ categories }: CategoryBarChartProps) {
   return (
     <div className="card p-3 animate-fade-in">
-      <h4 className="text-xs font-bold mb-3">📈 Phân tích theo Category</h4>
+      <h4 className="text-xs font-bold mb-3">Phân tích theo Category</h4>
       <div className="space-y-2.5">
         {categories.map(cat => (
           <div key={cat.category_id}>
@@ -131,7 +131,7 @@ export function GradeDistribution({ distribution }: GradeDistributionProps) {
 
   return (
     <div className="card p-3 animate-fade-in">
-      <h4 className="text-xs font-bold mb-3">📊 Phân bố xếp loại</h4>
+      <h4 className="text-xs font-bold mb-3">Phân bố xếp loại</h4>
       {/* Stacked bar */}
       <div className="flex rounded-full overflow-hidden h-4 mb-3">
         {grades.map(g => {

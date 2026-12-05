@@ -37,7 +37,7 @@ export default function ChatPage() {
   // Room list view
   if (!activeRoom) {
     return (
-      <AppShell title="Tin nhắn 💬">
+      <AppShell title="Tin nhắn">
         <div className="space-y-2 animate-slide-up">
           {mockChatRooms.map(rm => (
             <button key={rm.id} className="card p-3 w-full text-left flex items-center gap-3"

@@ -289,7 +289,7 @@ export async function POST(req: NextRequest) {
           {
             success: false,
             status: 'unauthenticated',
-            message: '❌ Chưa xác thực: Đây là tài khoản mẫu/chưa nhập tài khoản thật. Vui lòng nhập email và mật khẩu tài khoản thật của chuỗi trên hrm.ipos.vn.',
+            message: 'Chưa xác thực: Đây là tài khoản mẫu/chưa nhập tài khoản thật. Vui lòng nhập email và mật khẩu tài khoản thật của chuỗi trên hrm.ipos.vn.',
           },
           { status: 400, headers: corsHeaders }
         )
@@ -317,7 +317,7 @@ export async function POST(req: NextRequest) {
             latency_ms: latency,
             user: hrmLoginResult.user,
             company: hrmLoginResult.company,
-            message: `🟢 Kết nối máy chủ iPOS HRM (${latency}ms) thành công! Đã xác thực tài khoản ${username}.`,
+            message: `Kết nối máy chủ iPOS HRM (${latency}ms) thành công! Đã xác thực tài khoản ${username}.`,
           },
           { status: 200, headers: corsHeaders }
         )
@@ -339,7 +339,7 @@ export async function POST(req: NextRequest) {
           success: false,
           status: isNetworkErr ? 'network_error' : 'auth_failed',
           latency_ms: latency,
-          message: hrmLoginResult.message || '❌ Xác thực iPOS HRM thất bại. Vui lòng kiểm tra lại tài khoản và mật khẩu.',
+          message: hrmLoginResult.message || 'Xác thực iPOS HRM thất bại. Vui lòng kiểm tra lại tài khoản và mật khẩu.',
         },
         { status: isNetworkErr ? 502 : 401, headers: corsHeaders }
       )
@@ -497,7 +497,7 @@ export async function POST(req: NextRequest) {
           {
             success: false,
             status: 'unauthenticated',
-            message: '⚠️ Chưa thể đồng bộ: Bạn chưa kết nối tài khoản iPOS HRM thật! Vui lòng nhập Email và Mật khẩu ở Cổng 1 để đăng nhập tự động từ máy chủ, hoặc bấm "Nạp dữ liệu lưu trữ T8/2026".',
+            message: 'Chưa thể đồng bộ: Bạn chưa kết nối tài khoản iPOS HRM thật! Vui lòng nhập Email và Mật khẩu ở Cổng 1 để đăng nhập tự động từ máy chủ, hoặc bấm "Nạp dữ liệu lưu trữ T8/2026".',
           },
           { status: 400, headers: corsHeaders }
         )

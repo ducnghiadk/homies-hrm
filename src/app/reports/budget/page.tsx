@@ -146,7 +146,7 @@ export default function LaborCostReportPage() {
 
             {/* Weekly chart */}
             <div className="card">
-              <h3 className="text-sm font-bold mb-3" style={{ color: 'var(--text-primary)' }}>📊 So sánh 4 tuần</h3>
+              <h3 className="text-sm font-bold mb-3" style={{ color: 'var(--text-primary)' }}>So sánh 4 tuần</h3>
               <div className="space-y-3">
                 {weeksData.map(w => (
                   <div key={w.offset}>
@@ -182,7 +182,7 @@ export default function LaborCostReportPage() {
             {storesData.map(({ store, cost }) => (
               <div key={store.id} className="card">
                 <div className="flex justify-between items-center mb-2">
-                  <div className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>🏪 {store.name}</div>
+                  <div className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>{store.name}</div>
                   <span className="text-xs font-bold px-2 py-0.5 rounded-full"
                     style={{ background: pctColor(cost.percent) + '20', color: pctColor(cost.percent) }}>
                     {cost.percent}%

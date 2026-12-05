@@ -45,34 +45,34 @@ function AccessDenied({
   const getDeniedReason = () => {
     if (requiredRole) {
       return {
-        title: '🔐 Yêu cầu quyền truy cập cao hơn',
+        title: 'Yêu cầu quyền truy cập cao hơn',
         message: `Bạn cần có vai trò "${ROLE_LABELS[requiredRole as keyof typeof ROLE_LABELS] || requiredRole}" hoặc cao hơn để truy cập trang này.`,
         icon: Lock,
       }
     }
     if (requiredPermissions?.length) {
       return {
-        title: '🚫 Không có quyền truy cập',
+        title: 'Không có quyền truy cập',
         message: `Bạn cần có tất cả các quyền sau: ${requiredPermissions.join(', ')}`,
         icon: ShieldX,
       }
     }
     if (requiredAnyPermission?.length) {
       return {
-        title: '🚫 Không có quyền truy cập',
+        title: 'Không có quyền truy cập',
         message: `Bạn cần có ít nhất một trong các quyền sau: ${requiredAnyPermission.join(', ')}`,
         icon: ShieldX,
       }
     }
     if (requiredPermission) {
       return {
-        title: '🚫 Không có quyền truy cập',
+        title: 'Không có quyền truy cập',
         message: `Bạn cần có quyền "${requiredPermission}" để truy cập trang này.`,
         icon: ShieldX,
       }
     }
     return {
-      title: '🚫 Truy cập bị từ chối',
+      title: 'Truy cập bị từ chối',
       message: 'Bạn không có quyền truy cập trang này. Vui lòng liên hệ Quản lý nếu cần hỗ trợ!',
       icon: ShieldX,
     }

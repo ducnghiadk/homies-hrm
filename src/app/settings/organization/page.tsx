@@ -11,6 +11,7 @@ import { OrganizationGeneralTab } from '@/components/settings/OrganizationGenera
 import { VIETNAM_PROVINCES } from '@/lib/data/vietnam-locations'
 import { extractCoordinates, findFirstUrl, isInVietnam } from '@/lib/geo/maps-link'
 import { matchVietnamAddress } from '@/lib/geo/vn-address-match'
+import { StoreLocationPreview } from '@/components/settings/StoreLocationPreview'
 import {
   Building2,
   Store as StoreIcon,
@@ -21,13 +22,9 @@ import {
   CheckCircle,
   Search,
   Radio,
-  Navigation,
   ExternalLink,
   Map,
-  Sparkles,
   Loader2,
-  Link2,
-  Lock,
 } from 'lucide-react'
 
 function OrganizationSettingsContent() {
@@ -91,6 +88,9 @@ function OrganizationSettingsContent() {
   // true = tọa độ do người dùng đặt (GPS, link, nhập tay hoặc đã lưu): không tự đổi tọa độ theo địa chỉ nữa
   const coordsLockedRef = useRef(false)
   const lastFilledKeyRef = useRef('')
+  // Tên địa điểm trên bản đồ theo tọa độ đang nhập (hiện dưới bản đồ nhỏ)
+  const [coordPlaceName, setCoordPlaceName] = useState<string | null>(null)
+  const coordTypingDebounceRef = useRef<NodeJS.Timeout | null>(null)
 
   // Toast
   const [toastMessage, setToastMessage] = useState<string | null>(null)
@@ -299,6 +299,11 @@ function OrganizationSettingsContent() {
     const key = `${lat},${lng}`
     if (key === lastFilledKeyRef.current) return
     lastFilledKeyRef.current = key
+    if (!isInVietnam({ lat, lng })) {
+      setCoordPlaceName(null)
+      return
+    }
+    setCoordPlaceName(null)
     setIsFillingAddress(true)
     setAddressFillStatus('Đang tìm địa chỉ theo tọa độ...')
     try {
@@ -308,6 +313,7 @@ function OrganizationSettingsContent() {
         setAddressFillStatus(json?.error || 'Chưa tìm được địa chỉ cho điểm này. Vui lòng chọn địa chỉ bằng tay.')
         return
       }
+      setCoordPlaceName(json.data.displayName || null)
       const match = matchVietnamAddress(
         { street: json.data.street, areaNames: json.data.areaNames || [] },
         VIETNAM_PROVINCES
@@ -345,9 +351,31 @@ function OrganizationSettingsContent() {
     coordsLockedRef.current = true
     setStoreForm(prev => ({ ...prev, latitude: lat, longitude: lng }))
     void fillAddressFromCoordinates(lat, lng)
-    setAutoCoordStatus(`📌 Đã cập nhật ${source}: ${lat}, ${lng}`)
+    setAutoCoordStatus(`Đã cập nhật ${source}: ${lat}, ${lng}`)
     setCoordError(null)
-    showToast(`📌 Đã cập nhật tọa độ: ${lat}, ${lng}`)
+    showToast(`Đã cập nhật tọa độ: ${lat}, ${lng}`)
+  }
+
+  // Đang gõ vĩ độ / kinh độ: đợi người dùng ngừng gõ một chút rồi tìm địa điểm cho bản đồ nhỏ
+  const scheduleLookupForTypedCoords = (lat: number, lng: number) => {
+    if (coordTypingDebounceRef.current) clearTimeout(coordTypingDebounceRef.current)
+    coordTypingDebounceRef.current = setTimeout(() => {
+      if (isInVietnam({ lat, lng })) void fillAddressFromCoordinates(lat, lng)
+      else setCoordPlaceName(null)
+    }, 800)
+  }
+
+  // Dán cả cặp "10.82, 106.76" vào ô vĩ độ hoặc kinh độ: tự tách thành 2 ô
+  const handlePasteCoordinates = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    const text = e.clipboardData.getData('text')
+    const pair = extractCoordinates(text)
+    if (!pair) return
+    e.preventDefault()
+    if (!isInVietnam(pair)) {
+      setCoordError('Tọa độ này nằm ngoài Việt Nam. Vui lòng kiểm tra lại (VD: 10.825123, 106.764512).')
+      return
+    }
+    applyCoordinates(pair.lat, pair.lng, 'từ tọa độ đã dán')
   }
 
   // Đọc tọa độ từ link Google Maps (kể cả link rút gọn maps.app.goo.gl) hoặc chữ "10.82, 106.76"
@@ -428,7 +456,7 @@ function OrganizationSettingsContent() {
           ? `Đã lấy tọa độ GPS (sai số khoảng ${accuracy} m): ${lat}, ${lng}`
           : `Đã lấy tọa độ GPS: ${lat}, ${lng}`
       )
-      showToast('📍 Đã lấy tọa độ GPS thực tế!')
+      showToast('Đã lấy tọa độ GPS thực tế!')
     }
 
     const explain = (err: GeolocationPositionError) => {
@@ -626,7 +654,7 @@ function OrganizationSettingsContent() {
                                 : 'bg-gray-200 text-gray-600'
                             }`}
                           >
-                            {store.is_active ? '🟢 Đang hoạt động' : '⚪ Tạm ngưng'}
+                            {store.is_active ? 'Đang hoạt động' : 'Tạm ngưng'}
                           </span>
                         </div>
                       </div>
@@ -718,7 +746,7 @@ function OrganizationSettingsContent() {
       {/* MODAL ADD / EDIT STORE WITH 4-LEVEL ADMINISTRATIVE ADDRESS PICKER */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-2xl max-h-[92vh] overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain">
             <div className="flex items-center justify-between border-b pb-3">
               <h2 className="font-bold text-base text-[#001D3D]">
                 {editingStore ? 'Chỉnh sửa Cửa hàng' : 'Thêm Cửa hàng mới'}
@@ -835,7 +863,7 @@ function OrganizationSettingsContent() {
                 {/* LIVE COMPUTED FULL ADDRESS DISPLAY */}
                 <div className="bg-[#DDF4EC] border border-[#1E9E57]/30 rounded-xl p-2.5 space-y-1">
                   <span className="text-[10px] font-bold text-[#107C41] flex items-center gap-1 uppercase tracking-wider">
-                    <Sparkles size={12} /> Địa chỉ đầy đủ hoàn chỉnh:
+                    Địa chỉ đầy đủ hoàn chỉnh:
                   </span>
                   <p className="text-xs font-bold text-gray-900 leading-snug">{computedFullAddress}</p>
                 </div>
@@ -868,8 +896,7 @@ function OrganizationSettingsContent() {
                     disabled={isLocating}
                     className="px-2.5 py-1.5 bg-[#2F6FA8] text-white hover:bg-[#1D3E61] rounded-lg text-xs font-bold flex items-center gap-1 shadow-sm transition-all disabled:opacity-50 shrink-0"
                   >
-                    <Navigation size={13} />
-                    <span>{isLocating ? 'Đang định vị...' : '📍 Lấy GPS vị trí này'}</span>
+                    <span>{isLocating ? 'Đang định vị...' : 'Lấy GPS vị trí này'}</span>
                   </button>
                 </div>
 
@@ -890,7 +917,7 @@ function OrganizationSettingsContent() {
                 {/* SMART GOOGLE MAPS LINK / COORDINATE PASTE INPUT */}
                 <div className="space-y-1 bg-white p-2 rounded-xl border border-gray-200">
                   <label className="text-[11px] font-semibold text-gray-600 flex items-center gap-1">
-                    <Link2 size={12} className="text-[#2F6FA8]" /> Dán Link hoặc Tọa độ từ Google Maps
+                    Dán Link hoặc Tọa độ từ Google Maps
                   </label>
                   <div className="flex gap-2">
                     <input
@@ -911,7 +938,7 @@ function OrganizationSettingsContent() {
                       disabled={isResolvingLink}
                       className="px-2.5 py-1.5 bg-[#E6F0FA] text-[#2F6FA8] hover:bg-[#2F6FA8] hover:text-white rounded-lg text-xs font-bold shrink-0 transition-colors disabled:opacity-50"
                     >
-                      {isResolvingLink ? 'Đang đọc link...' : '📌 Cập nhật'}
+                      {isResolvingLink ? 'Đang đọc link...' : 'Cập nhật'}
                     </button>
                   </div>
                 </div>
@@ -925,8 +952,11 @@ function OrganizationSettingsContent() {
                       value={storeForm.latitude}
                       onChange={e => {
                         coordsLockedRef.current = true
-                        setStoreForm({ ...storeForm, latitude: parseFloat(e.target.value) || 0 })
+                        const lat = parseFloat(e.target.value) || 0
+                        setStoreForm({ ...storeForm, latitude: lat })
+                        scheduleLookupForTypedCoords(lat, storeForm.longitude)
                       }}
+                      onPaste={handlePasteCoordinates}
                       onBlur={() => void fillAddressFromCoordinates(storeForm.latitude, storeForm.longitude)}
                       className="w-full bg-white border border-gray-200 rounded-lg px-2.5 py-2 text-xs text-[#001D3D] font-mono focus:ring-2 focus:ring-[#2F6FA8] outline-none"
                     />
@@ -940,13 +970,23 @@ function OrganizationSettingsContent() {
                       value={storeForm.longitude}
                       onChange={e => {
                         coordsLockedRef.current = true
-                        setStoreForm({ ...storeForm, longitude: parseFloat(e.target.value) || 0 })
+                        const lng = parseFloat(e.target.value) || 0
+                        setStoreForm({ ...storeForm, longitude: lng })
+                        scheduleLookupForTypedCoords(storeForm.latitude, lng)
                       }}
+                      onPaste={handlePasteCoordinates}
                       onBlur={() => void fillAddressFromCoordinates(storeForm.latitude, storeForm.longitude)}
                       className="w-full bg-white border border-gray-200 rounded-lg px-2.5 py-2 text-xs text-[#001D3D] font-mono focus:ring-2 focus:ring-[#2F6FA8] outline-none"
                     />
                   </div>
                 </div>
+
+                <StoreLocationPreview
+                  latitude={storeForm.latitude}
+                  longitude={storeForm.longitude}
+                  placeName={coordPlaceName}
+                  isLoading={isFillingAddress}
+                />
 
                 <div className="pt-1 flex justify-end">
                   <a
@@ -957,8 +997,7 @@ function OrganizationSettingsContent() {
                     rel="noopener noreferrer"
                     className="text-[11px] font-bold text-[#2F6FA8] hover:underline flex items-center gap-1"
                   >
-                    <Map size={12} />
-                    <span>🗺️ Xem thử ghim vị trí này trên Google Maps</span>
+                    <span>Xem thử ghim vị trí này trên Google Maps</span>
                     <ExternalLink size={11} />
                   </a>
                 </div>
@@ -982,7 +1021,7 @@ function OrganizationSettingsContent() {
 
                 <div>
                   <label className="text-xs font-semibold text-gray-600 mb-1 block flex items-center gap-1">
-                    <Lock size={12} className="text-[#2F6FA8]" /> Mã PIN cơ sở
+                    Mã PIN cơ sở
                   </label>
                   <input
                     type="text"
@@ -1011,7 +1050,7 @@ function OrganizationSettingsContent() {
                 </label>
               </div>
 
-              <div className="flex gap-2 pt-3">
+              <div className="sticky -bottom-5 z-10 -mx-5 -mb-5 flex gap-2 border-t border-gray-100 bg-white px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
                 <Button
                   type="button"
                   variant="outline"

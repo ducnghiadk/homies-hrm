@@ -155,10 +155,10 @@ export default function KPITeamTable({
               onChange={e => setSortBy(e.target.value as 'score_desc' | 'score_asc' | 'name' | 'level')}
               className="px-2.5 py-1.5 rounded-xl border border-gray-200 bg-white text-xs font-semibold text-gray-700 outline-none hover:border-gray-300 transition"
             >
-              <option value="score_desc">Điểm: Cao ➡️ Thấp</option>
-              <option value="score_asc">Điểm: Thấp ➡️ Cao</option>
+              <option value="score_desc">Điểm: Cao Thấp</option>
+              <option value="score_asc">Điểm: Thấp Cao</option>
               <option value="name">Tên nhân viên (A-Z)</option>
-              <option value="level">Cấp bậc (L5 ➡️ L0)</option>
+              <option value="level">Cấp bậc (L5 L0)</option>
             </select>
           </div>
         </div>

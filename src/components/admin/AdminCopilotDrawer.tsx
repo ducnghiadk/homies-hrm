@@ -114,7 +114,7 @@ export function AdminCopilotDrawer() {
             ...prev,
             {
               role: 'assistant',
-              text: `✅ Đã lưu thành công **${action.title}** cho nhân viên **${d.employee_name}** (${Number(d.amount).toLocaleString('vi-VN')} đ) vào bảng lương!`,
+              text: `Đã lưu thành công **${action.title}** cho nhân viên **${d.employee_name}** (${Number(d.amount).toLocaleString('vi-VN')} đ) vào bảng lương!`,
               timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
             },
           ]);
@@ -209,7 +209,7 @@ export function AdminCopilotDrawer() {
         ...prev,
         {
           role: 'assistant',
-          text: `⚠️ ${errorText}`,
+          text: `${errorText}`,
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         },
       ]);
@@ -378,10 +378,10 @@ export function AdminCopilotDrawer() {
                             }`}
                           >
                             {m.action.type === 'create_deduction'
-                              ? '🔴 Phiếu giảm trừ / Phạt'
+                              ? 'Phiếu giảm trừ / Phạt'
                               : m.action.type === 'create_bonus'
-                              ? '🟢 Phiếu thưởng / Cộng lương'
-                              : '🚀 Điều hướng trang'}
+                              ? 'Phiếu thưởng / Cộng lương'
+                              : 'Điều hướng trang'}
                           </span>
                           <span className="text-[10px] text-gray-400 font-medium">Xác nhận an toàn</span>
                         </div>
@@ -401,7 +401,7 @@ export function AdminCopilotDrawer() {
                               onClick={() => handleExecuteAction(m.action!)}
                               className="px-3 py-1.5 bg-[#2F6FA8] hover:bg-[#1D3E61] text-white font-bold rounded-lg transition shadow-xs text-xs shrink-0 cursor-pointer"
                             >
-                              👉 Đi ngay
+                              Đi ngay
                             </button>
                           </div>
                         ) : (
@@ -505,7 +505,7 @@ export function AdminCopilotDrawer() {
                 title="Phân tích lỗi crash vừa ghi nhận từ giao diện"
               >
                 <AlertCircle size={11} className="text-rose-600" />
-                <span>🚨 Chẩn đoán lỗi vừa xảy ra</span>
+                <span>Chẩn đoán lỗi vừa xảy ra</span>
               </button>
             )}
             <button
@@ -523,7 +523,7 @@ export function AdminCopilotDrawer() {
               className="px-2.5 py-1 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-700 font-medium border border-rose-200 transition flex items-center gap-1 shrink-0 disabled:opacity-50"
               title="Thử nghiệm nhập phiếu phạt bằng câu lệnh chat"
             >
-              <span>⚡ Phạt Kiều Linh 50k</span>
+              <span>Phạt Kiều Linh 50k</span>
             </button>
             <button
               onClick={() => handleSendPrompt('Thưởng 100k cho bạn Kiều Linh vì hỗ trợ tăng ca')}
@@ -531,7 +531,7 @@ export function AdminCopilotDrawer() {
               className="px-2.5 py-1 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-medium border border-emerald-200 transition flex items-center gap-1 shrink-0 disabled:opacity-50"
               title="Thử nghiệm nhập phiếu thưởng bằng câu lệnh chat"
             >
-              <span>🎁 Thưởng Kiều Linh 100k</span>
+              <span>Thưởng Kiều Linh 100k</span>
             </button>
             <button
               onClick={() => handleSendPrompt('Kiểm tra logic tính lương')}

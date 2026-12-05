@@ -10,7 +10,7 @@ export default function BatchViolationPage() {
   if (!user || user.role === 'employee') return null
 
   return (
-    <AppShell title="📋 Log lỗi cuối ca" backHref="/kpi/violations">
+    <AppShell title="Log lỗi cuối ca" backHref="/kpi/violations">
       <BatchViolationForm storeId={user.store_id} loggedBy={user.id} />
     </AppShell>
   )

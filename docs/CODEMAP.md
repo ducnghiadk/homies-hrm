@@ -30,6 +30,7 @@ Muc tieu: vao dung diem sua, giam doc full file, giam token.
   + `src/app/api/stores/verify-pin/route.ts`: POST kiem tra ma PIN chi nhanh tren may chu, cap cookie httpOnly 12 gio cho cong ghi nhan su co cong khai; DELETE thoat phien PIN.
   + `src/app/api/auth/session/route.ts`: GET kiem tra nhanh phien dang nhap con hieu luc hay da het han de canh bao toan ung dung qua AppShell.
   + `src/lib/geo/maps-link.ts` (co test) + `src/app/api/maps/resolve/route.ts`: doc toa do tu link Google Maps (ke ca link rut gon maps.app.goo.gl, may chu chi di theo link Google) cho o "Dan link" khi tao/sua chi nhanh tai `/settings/organization`.
+  + `src/components/settings/StoreLocationPreview.tsx`: ban do nho OpenStreetMap + ten dia diem hien ngay khi nhap/dan toa do chi nhanh (chi trong Viet Nam).
   + `src/lib/geo/vn-address-match.ts` (co test) + `src/app/api/maps/reverse/route.ts`: doi toa do GPS thanh dia chi (OpenStreetMap, co bo nho tam) va ghep vao danh sach Tinh/Quan/Phuong de tu dien dia chi chi nhanh.
   + `src/hooks/useStores.ts`: danh sach chi nhanh that tu may chu dung chung moi man (`stores` dang hoat dong cho o chon moi, `allStores` gom quan tam dung de hien ten du lieu cu), `storeOptionsWithCurrent` giu quan hien tai trong o chon; AppShell nap mot lan. Danh sach dung chung trong `mock-data.ts` (`replaceStoresFromServer`, `getStoreDisplayName` them chu "(tạm dừng)").
   + `src/app/api/stores/route.ts`: GET & POST quan ly danh sach co so, toa do GPS, ban kinh check-in va ma PIN bao mat cua tung quan.

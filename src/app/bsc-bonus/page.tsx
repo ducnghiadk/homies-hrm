@@ -774,7 +774,7 @@ function BSCBonusContent() {
                       </h4>
                       {criticalErrorCount > 0 ? (
                         <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300 animate-pulse">
-                          ⚠️ {criticalErrorCount} Lỗi Nghiêm Trọng Cần CEO Duyệt
+                          {criticalErrorCount} Lỗi Nghiêm Trọng Cần CEO Duyệt
                         </span>
                       ) : (
                         <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
@@ -931,7 +931,7 @@ function BSCBonusContent() {
                                 ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
                                 : 'bg-blue-50 text-[#2F6FA8] border-blue-300'
                             }`}>
-                              {approvalStatus === 'published' ? '● Đã Ban Hành Chính Thức' : '⚡ Tạm Tính Realtime (Theo Giờ & Cấp Bậc)'}
+                              {approvalStatus === 'published' ? '● Đã Ban Hành Chính Thức' : 'Tạm Tính Realtime (Theo Giờ & Cấp Bậc)'}
                             </span>
                           </div>
                           <p className="text-xs text-gray-500 font-medium mt-0.5">

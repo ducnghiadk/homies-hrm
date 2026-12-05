@@ -23,9 +23,9 @@ export default function ManualAttendancePage() {
                 <div className="text-xs mt-1" style={{ color: 'var(--text-secondary)' }}>
                   <span className="font-medium">{e.field}:</span> <span style={{ color: '#D9381E', textDecoration: 'line-through' }}>{e.old_value}</span> → <span className="text-emerald-500">{e.new_value}</span>
                 </div>
-                <div className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>💬 {e.reason}</div>
+                <div className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>{e.reason}</div>
                 <div className="text-[9px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                  👤 {e.edited_by} • {new Date(e.edited_at).toLocaleString('vi', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })}
+                  {e.edited_by} • {new Date(e.edited_at).toLocaleString('vi', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })}
                 </div>
               </div>
             </div>

@@ -27,7 +27,7 @@ export default function PayrollHoldPage() {
                 <div className="text-xs" style={{ color: 'var(--text-muted)' }}>Giữ {h.hold_percent}%</div>
                 <div className="flex gap-2 mt-1">
                   <span className="text-[9px] px-1.5 py-0.5 rounded-full" style={{ background: h.status === 'holding' ? '#F6C85F20' : '#1E9E5720', color: h.status === 'holding' ? '#F6C85F' : '#1E9E57' }}>
-                    {h.status === 'holding' ? '⏸ Đang giữ' : '✅ Đã trả'}
+                    {h.status === 'holding' ? '⏸ Đang giữ' : 'Đã trả'}
                   </span>
                   <span className="text-[9px]" style={{ color: 'var(--text-muted)' }}>{h.start_date} → {h.release_date}</span>
                 </div>

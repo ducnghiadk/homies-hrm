@@ -1363,7 +1363,7 @@ export default function EmployeesPage() {
                       onClick={handleCopyResetInfo}
                       className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-primary-500 text-xs font-semibold text-white shadow-sm hover:bg-primary-600 transition-colors"
                     >
-                      {copiedPassword ? '✓ Đã sao chép vào bộ nhớ tạm' : '📋 Sao chép thông tin tài khoản gửi nhân viên'}
+                      {copiedPassword ? '✓ Đã sao chép vào bộ nhớ tạm' : 'Sao chép thông tin tài khoản gửi nhân viên'}
                     </button>
                     <button
                       type="button"

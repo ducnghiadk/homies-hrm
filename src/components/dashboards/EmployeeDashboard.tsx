@@ -211,20 +211,20 @@ export default function EmployeeDashboard() {
             <Link href="/kpi/evaluate" className="flex-1 no-underline">
               <div className="py-3 px-3 rounded-xl text-center text-xs font-bold text-white"
                 style={{ background: 'var(--primary)' }}>
-                📝 Tự đánh giá
+                Tự đánh giá
               </div>
             </Link>
             <Link href="/kpi/result" className="flex-1 no-underline">
               <div className="py-3 px-3 rounded-xl text-center text-xs font-bold"
                 style={{ background: 'var(--gray-100)', color: 'var(--text-secondary)' }}>
-                📊 Xem kết quả
+                Xem kết quả
               </div>
             </Link>
           </div>
           <Link href="/kpi/violations" className="block no-underline">
             <div className="py-2 px-3 rounded-xl text-center text-[11px] font-semibold"
               style={{ background: 'var(--color-vanilla-200)', color: 'var(--color-primary-800)' }}>
-              ⚠️ Xem lỗi vi phạm
+              Xem lỗi vi phạm
             </div>
           </Link>
         </div>

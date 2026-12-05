@@ -37,7 +37,7 @@ export default function ExecutiveSummary({ summary, periodLabel }: ExecutiveSumm
           el.value = text; document.body.appendChild(el); el.select(); document.execCommand('copy')
           document.body.removeChild(el)
         }}>
-        📥 Sao chép báo cáo
+        Sao chép báo cáo
       </button>
     </div>
   )

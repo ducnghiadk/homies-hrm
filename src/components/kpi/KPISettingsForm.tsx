@@ -14,7 +14,7 @@ export default function KPISettingsForm({ settings, onSave }: Props) {
 
   const handleSave = () => {
     onSave(form)
-    toast.success('✅ Đã lưu cài đặt KPI')
+    toast.success('Đã lưu cài đặt KPI')
   }
 
   return (
@@ -95,7 +95,7 @@ export default function KPISettingsForm({ settings, onSave }: Props) {
         className="w-full py-3 rounded-xl text-white font-bold text-sm active:scale-[0.98] transition-all shadow-md"
         style={{ background: 'var(--primary)' }}
       >
-        💾 Lưu cài đặt
+        Lưu cài đặt
       </button>
 
       <div className="text-xs text-center" style={{ color: 'var(--text-muted)' }}>

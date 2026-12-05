@@ -267,7 +267,7 @@ export default function ApprovalsPage() {
       if (swapRes.success) {
         swapNotice = ` · ${swapRes.message}`
         if (swapRes.restWarning) {
-          swapNotice += ` (⚠️ ${swapRes.restWarning})`
+          swapNotice += ` (${swapRes.restWarning})`
         }
       }
     }
@@ -747,7 +747,7 @@ export default function ApprovalsPage() {
                                   )}
                                   {item.category === 'swap' && item.swap_with_employee_id && item.status === 'pending' && checkRestPeriodViolation(item.swap_with_employee_id, item.target_date, item.shift_name).hasViolation && (
                                     <span className="text-[10px] font-bold text-amber-800 bg-amber-100 border border-amber-300 px-1 py-0.2 rounded block mt-0.5" title="Nhân viên chưa đủ 8 tiếng nghỉ ngơi giữa 2 ca">
-                                      ⚠️ Nghỉ &lt; 8h
+                                      Nghỉ &lt; 8h
                                     </span>
                                   )}
                                 </div>
@@ -843,7 +843,7 @@ export default function ApprovalsPage() {
                   </div>
 
                   <span className="text-[11px] text-gray-400 italic hidden sm:inline">
-                    💡 Click trực tiếp vào hàng để mở toàn văn chi tiết &amp; minh chứng
+                    Click trực tiếp vào hàng để mở toàn văn chi tiết &amp; minh chứng
                   </span>
                 </div>
               </div>
@@ -1009,7 +1009,7 @@ function ApprovalItemCard({
               )}
               {item.category === 'swap' && item.swap_with_employee_id && item.status === 'pending' && checkRestPeriodViolation(item.swap_with_employee_id, item.target_date, item.shift_name).hasViolation && (
                 <span className="text-[10px] font-bold text-amber-800 bg-amber-100 border border-amber-300 px-1.5 py-0.2 rounded" title="Nhân viên chưa đủ 8 tiếng nghỉ ngơi giữa 2 ca">
-                  ⚠️ Nghỉ &lt; 8h
+                  Nghỉ &lt; 8h
                 </span>
               )}
             </div>

@@ -33,7 +33,7 @@ export default function DeviceManagementPage() {
                 <div className="flex-1 min-w-0">
                   <div className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>{d.device_name}</div>
                   <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                    👤 {d.employee_name} • 📱 {d.os}
+                    {d.employee_name} • {d.os}
                   </div>
                   <div className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
                     ID: {d.device_id} • Đăng ký: {new Date(d.registered_at).toLocaleDateString('vi')}

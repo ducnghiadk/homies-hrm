@@ -76,7 +76,7 @@ export default function ReportsPage() {
 
   if (!hasHydrated) {
     return (
-      <AppShell title="Báo cáo & Phân tích 📊">
+      <AppShell title="Báo cáo & Phân tích">
         <div className="flex items-center justify-center min-h-[50vh]">
           <div className="animate-spin rounded-full h-8 w-8 border-2 border-primary-500 border-t-transparent" />
         </div>
@@ -93,7 +93,7 @@ export default function ReportsPage() {
   const maxStoreRevenue = Math.max(...STORE_REVENUES.map(s => s.revenue), 1)
 
   return (
-    <AppShell title="Báo cáo & Phân tích 📊">
+    <AppShell title="Báo cáo & Phân tích">
       <div className="space-y-4 max-w-4xl mx-auto">
         {/* Bộ lọc kỳ báo cáo */}
         <div className="flex items-center justify-between bg-white p-3 rounded-2xl border border-gray-100 shadow-2xs">
@@ -145,9 +145,9 @@ export default function ReportsPage() {
         {/* Tabs */}
         <div className="flex gap-1.5 bg-gray-100/80 p-1 rounded-xl">
           {[
-            { k: 'labor' as const, l: '👥 Quỹ Lương & Nhân Sự' },
-            { k: 'revenue' as const, l: '🏪 Doanh Thu Cửa Hàng' },
-            { k: 'products' as const, l: '🧋 Menu & Bán Chạy' },
+            { k: 'labor' as const, l: 'Quỹ Lương & Nhân Sự' },
+            { k: 'revenue' as const, l: 'Doanh Thu Cửa Hàng' },
+            { k: 'products' as const, l: 'Menu & Bán Chạy' },
           ].map(({ k, l }) => (
             <button
               key={k}
@@ -165,7 +165,7 @@ export default function ReportsPage() {
         {tab === 'labor' && (
           <div className="space-y-4 animate-slide-up">
             <div className="bg-white p-4 rounded-2xl border border-gray-100 shadow-2xs">
-              <h3 className="text-sm font-bold text-gray-800 mb-3">👥 Chi phí nhân sự thực tế theo chi nhánh</h3>
+              <h3 className="text-sm font-bold text-gray-800 mb-3">Chi phí nhân sự thực tế theo chi nhánh</h3>
               <div className="space-y-3">
                 {reportData?.by_store.map((store) => {
                   const storeRev = STORE_REVENUES.find(s => s.store_id === store.store_id)?.revenue || 1
@@ -246,7 +246,7 @@ export default function ReportsPage() {
         {tab === 'revenue' && (
           <div className="space-y-4 animate-slide-up">
             <div className="bg-white p-4 rounded-2xl border border-gray-100 shadow-2xs">
-              <h3 className="text-sm font-bold text-gray-800 mb-3">🏪 Doanh thu thực tế 3 cơ sở chuỗi Homies</h3>
+              <h3 className="text-sm font-bold text-gray-800 mb-3">Doanh thu thực tế 3 cơ sở chuỗi Homies</h3>
               {STORE_REVENUES.map(store => (
                 <div key={store.store_id} className="py-3 border-t border-gray-100 first:border-t-0">
                   <div className="flex justify-between items-center mb-1.5">
@@ -272,7 +272,7 @@ export default function ReportsPage() {
         {/* TAB 3: MENU SẢN PHẨM BÁN CHẠY */}
         {tab === 'products' && (
           <div className="space-y-3 animate-slide-up">
-            <h3 className="text-sm font-bold text-gray-800">🧋 Top sản phẩm bán chạy tại quầy</h3>
+            <h3 className="text-sm font-bold text-gray-800">Top sản phẩm bán chạy tại quầy</h3>
             {mockTopProducts.map((p, i) => (
               <div key={i} className="bg-white p-3 rounded-2xl border border-gray-100 shadow-2xs flex items-center justify-between">
                 <div className="flex items-center gap-3">

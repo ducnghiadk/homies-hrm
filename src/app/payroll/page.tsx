@@ -1344,7 +1344,7 @@ export default function PayrollPage() {
 
   if (!hasHydrated) {
     return (
-      <AppShell title="Bảng lương 💰">
+      <AppShell title="Bảng lương">
         <div className="flex items-center justify-center min-h-[50vh]">
           <div className="animate-spin rounded-full h-8 w-8 border-2 border-primary-500 border-t-transparent" />
         </div>
@@ -2142,7 +2142,7 @@ export default function PayrollPage() {
                                 <Send size={11} />
                               </button>
 
-                              {/* Row Action ⚙️ Contextual Dropdown */}
+                              {/* Row Action Contextual Dropdown */}
                               <div className="relative">
                                 <button
                                   onClick={() => setRowActionMenuEmpId(prev => prev === row.id ? null : row.id)}
@@ -2864,7 +2864,7 @@ export default function PayrollPage() {
                     {/* Dynamic Calculation Indicator */}
                     {ticketCalcType === 'percent' && (
                       <div className="text-[11px] text-emerald-600 font-bold mt-1">
-                      💡 {ticketAmount || 0}% lương cơ bản tương đương: {activeModal === 'add_bonus' ? '+' : '-'}{formatVND(Math.round(((ticketAmount || 0) / 100) * (Number(modalTargetEmp.baseSalary) || 0)))}
+                      {ticketAmount || 0}% lương cơ bản tương đương: {activeModal === 'add_bonus' ? '+' : '-'}{formatVND(Math.round(((ticketAmount || 0) / 100) * (Number(modalTargetEmp.baseSalary) || 0)))}
                       </div>
                     )}
                 </div>
@@ -3455,7 +3455,7 @@ function PayslipDetail({ slip }: { slip: PayrollTableRow }) {
 
       {isZeroSalary && (
         <div className="py-2 text-[11px] text-amber-700 bg-amber-50/70 px-2.5 rounded-lg border border-amber-200/60 my-1">
-          ⚠️ Nhân viên chưa có dữ liệu ca làm việc/chấm công trong kỳ này.
+          Nhân viên chưa có dữ liệu ca làm việc/chấm công trong kỳ này.
         </div>
       )}
 

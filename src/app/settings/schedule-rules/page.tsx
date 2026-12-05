@@ -396,10 +396,10 @@ function ScheduleRulesContent() {
                               : 'bg-gray-100 text-gray-700 border border-gray-200'
                         }`}>
                           {mode === 'block'
-                            ? '🛑 Đang KHÓA CỨNG ĐỎ (> 8.5h)'
+                            ? 'Đang KHÓA CỨNG ĐỎ (> 8.5h)'
                             : mode === 'warning'
-                              ? '⚠️ Đang CẢNH BÁO VÀNG (> 8.5h - Mặc định)'
-                              : '⚪ Đang TẮT (Không kiểm tra)'}
+                              ? 'Đang CẢNH BÁO VÀNG (> 8.5h - Mặc định)'
+                              : 'Đang TẮT (Không kiểm tra)'}
                         </span>
                       </div>
                       <p className="text-xs text-gray-600 mt-1 max-w-2xl leading-relaxed">
@@ -915,7 +915,7 @@ function ScheduleRulesContent() {
 
               <div className="flex items-center gap-2">
                 <span className="text-xs font-semibold text-gray-500">
-                  {prefSettings.autoMatchEnabled ? '⚡ Auto Match: Bật' : 'Auto Match: Tắt'} • {prefSettings.requireReason ? '📝 Lý do: Bắt buộc' : 'Lý do: Tùy chọn'}
+                  {prefSettings.autoMatchEnabled ? 'Auto Match: Bật' : 'Auto Match: Tắt'} • {prefSettings.requireReason ? 'Lý do: Bắt buộc' : 'Lý do: Tùy chọn'}
                 </span>
               </div>
             </div>
@@ -1181,7 +1181,7 @@ function ScheduleRulesContent() {
                               ? 'bg-purple-50 text-purple-800 border-purple-200'
                               : 'bg-gray-100 text-gray-600 border-gray-200'
                           }`}>
-                            {prefSettings.autoMatchEnabled ? '⚡ Tối ưu hóa khớp ca nguyện vọng' : 'Phân ca ngẫu nhiên'}
+                            {prefSettings.autoMatchEnabled ? 'Tối ưu hóa khớp ca nguyện vọng' : 'Phân ca ngẫu nhiên'}
                           </span>
                         ) : (
                           <span className="text-xs text-gray-400 italic">-</span>

@@ -106,7 +106,7 @@ export class HermesErrorBoundary extends Component<Props, State> {
               onClick={this.handleAskHermes}
               className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-bold text-white bg-[#2F6FA8] hover:bg-[#1D3E61] rounded-lg shadow transition cursor-pointer"
             >
-              🤖 Hỏi Trợ lý Hermes về lỗi này
+              Hỏi Trợ lý Hermes về lỗi này
             </button>
             <button
               onClick={this.handleReload}

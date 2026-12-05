@@ -121,7 +121,7 @@ export function ReplacementRequestCard({ request, onStatusChange }: ReplacementR
           </div>
 
           <div className="flex items-center gap-1.5">
-            <span className="text-xs text-gray-500">👔 Vị trí: {request.position}</span>
+            <span className="text-xs text-gray-500">Vị trí: {request.position}</span>
           </div>
         </div>
 

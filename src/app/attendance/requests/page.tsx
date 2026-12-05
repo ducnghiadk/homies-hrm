@@ -49,7 +49,7 @@ export default function AttendanceRequestsPage() {
                     <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: stat.c + '20', color: stat.c }}>{stat.l}</span>
                   </div>
                   <div className="text-xs" style={{ color: 'var(--text-secondary)' }}>{type.label} • {r.date}</div>
-                  <div className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>💬 {r.reason}</div>
+                  <div className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>{r.reason}</div>
                 </div>
               </div>
             )

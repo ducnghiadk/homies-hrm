@@ -23,7 +23,7 @@ export default function CareerPage() {
       <div className="space-y-4">
         {/* Level Timeline */}
         <div className="card-elevated p-5 animate-fade-in">
-          <h3 className="text-sm font-bold mb-4">📈 Career Path</h3>
+          <h3 className="text-sm font-bold mb-4">Career Path</h3>
           <div className="relative">
             {mockCareerLevels.map((level, i) => {
               const isComplete = i < currentLevel
@@ -81,7 +81,7 @@ export default function CareerPage() {
         {progress && (
           <div className="card animate-slide-up" style={{animationDelay:'0.1s'}}>
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm font-bold">🎯 Tiến độ thăng tiến</h3>
+              <h3 className="text-sm font-bold">Tiến độ thăng tiến</h3>
               <span className="text-lg font-black" style={{color:'var(--primary)'}}>{progress.overall_percent}%</span>
             </div>
 
@@ -140,7 +140,7 @@ export default function CareerPage() {
               <TrendingUp size={20} style={{color: progress.overall_percent >= 100 ? 'var(--success)' : 'var(--primary)', flexShrink:0, marginTop:2}}/>
               <div>
                 <h4 className="text-sm font-bold" style={{color: progress.overall_percent >= 100 ? 'var(--success)' : 'var(--primary)'}}>
-                  {progress.overall_percent >= 100 ? '🎉 Sẵn sàng thăng tiến!' : '💪 Gợi ý cải thiện'}
+                  {progress.overall_percent >= 100 ? 'Sẵn sàng thăng tiến!' : 'Gợi ý cải thiện'}
                 </h4>
                 <p className="text-xs mt-1" style={{color:'var(--text-secondary)'}}>{progress.suggestion}</p>
               </div>

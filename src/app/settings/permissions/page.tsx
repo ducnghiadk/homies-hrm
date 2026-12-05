@@ -56,25 +56,25 @@ function RoleCard({
   }, {} as Record<string, Permission[]>)
 
   const categoryLabels: Record<string, string> = {
-    employees: '👥 Nhân viên',
-    leave: '📅 Nghỉ phép',
-    schedule: '📆 Lịch làm',
+    employees: 'Nhân viên',
+    leave: 'Nghỉ phép',
+    schedule: 'Lịch làm',
     attendance: '⏰ Chấm công',
-    kpi: '📊 KPI',
-    payroll: '💰 Lương',
-    reports: '📈 Báo cáo',
-    analytics: '🔍 Phân tích',
-    settings: '⚙️ Cài đặt',
-    staffing: '📐 Nhân sự',
-    tasks: '📋 Công việc',
-    recognition: '🏆 Khen thưởng',
-    career: '🚀 Thăng tiến',
-    learning: '📚 Học tập',
-    gamification: '🎮 Gamification',
-    news: '📰 Tin tức',
-    chat: '💬 Chat',
-    inventory: '📦 Tồn kho',
-    wellness: '🧘 Sức khỏe',
+    kpi: 'KPI',
+    payroll: 'Lương',
+    reports: 'Báo cáo',
+    analytics: 'Phân tích',
+    settings: 'Cài đặt',
+    staffing: 'Nhân sự',
+    tasks: 'Công việc',
+    recognition: 'Khen thưởng',
+    career: 'Thăng tiến',
+    learning: 'Học tập',
+    gamification: 'Gamification',
+    news: 'Tin tức',
+    chat: 'Chat',
+    inventory: 'Tồn kho',
+    wellness: 'Sức khỏe',
   }
 
   return (
@@ -183,7 +183,7 @@ export default function PermissionsPage() {
   ]
 
   return (
-    <AppShell title="🔐 Phân Quyền Truy Cập" backHref="/settings">
+    <AppShell title="Phân Quyền Truy Cập" backHref="/settings">
       {/* Info Card */}
       <Card className="p-4 mb-4 bg-primary-50 border-primary-200">
         <div className="flex items-start gap-3">

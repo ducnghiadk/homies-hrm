@@ -20,7 +20,7 @@ export default function QuickActionsBar({ actions }: QuickActionsBarProps) {
   return (
     <div className="animate-fade-in">
       <h3 className="text-xs font-bold mb-2" style={{ color: 'var(--text-secondary)' }}>
-        ⚡ Hành động nhanh
+        Hành động nhanh
       </h3>
       <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1" style={{ scrollbarWidth: 'none' }}>
         {actions.map(a => (

@@ -21,14 +21,14 @@ export default function AnalyticsPage() {
   const engChange = latest.score - prev.score
 
   const tabs = [
-    { k: 'overview' as const, l: '📊 Tổng quan' },
-    { k: 'people' as const, l: '👥 Nhân sự' },
-    { k: 'engagement' as const, l: '💚 Engagement' },
-    { k: 'turnover' as const, l: '🔄 Biến động' },
+    { k: 'overview' as const, l: 'Tổng quan' },
+    { k: 'people' as const, l: 'Nhân sự' },
+    { k: 'engagement' as const, l: 'Engagement' },
+    { k: 'turnover' as const, l: 'Biến động' },
   ]
 
   return (
-    <AppShell title="Analytics & Insights 📈">
+    <AppShell title="Analytics & Insights">
       <div className="space-y-4">
         <div className="grid grid-cols-2 gap-2 animate-fade-in">
           <div className="card-elevated p-3 text-center">
@@ -71,7 +71,7 @@ export default function AnalyticsPage() {
               ))}
             </div>
             <div className="card p-4" style={{background:'linear-gradient(135deg,#001D3D10,#2F6FA810)',border:'1px solid #001D3D30'}}>
-              <h3 className="text-sm font-bold mb-2">🤖 AI Insights</h3>
+              <h3 className="text-sm font-bold mb-2">AI Insights</h3>
               <ul className="space-y-2 text-xs">
                 <li className="flex items-start gap-2"><span>💡</span><span>Engagement tăng {engChange} điểm → gamification phát huy hiệu quả</span></li>
                 <li className="flex items-start gap-2"><span>⚠️</span><span>Mood TB 3.6/5 — cửa hàng Q.3 có dấu hiệu stress cao</span></li>
@@ -83,7 +83,7 @@ export default function AnalyticsPage() {
 
         {tab === 'people' && (
           <div className="card p-4 animate-slide-up">
-            <h3 className="text-sm font-bold mb-3">👥 Cơ cấu nhân sự</h3>
+            <h3 className="text-sm font-bold mb-3">Cơ cấu nhân sự</h3>
             <div className="space-y-3">
               <div>
                 <div className="flex justify-between text-xs mb-1">
@@ -110,7 +110,7 @@ export default function AnalyticsPage() {
         {tab === 'engagement' && (
           <div className="space-y-3 animate-slide-up">
             <div className="card p-4">
-              <h3 className="text-sm font-bold mb-3">💚 Engagement 6 tháng</h3>
+              <h3 className="text-sm font-bold mb-3">Engagement 6 tháng</h3>
               <div className="flex items-end gap-2 justify-between" style={{height:100}}>
                 {mockEngagementScores.map(e => {
                   const h = ((e.score-60)/30)*100
@@ -129,7 +129,7 @@ export default function AnalyticsPage() {
 
         {tab === 'turnover' && (
           <div className="card p-4 animate-slide-up">
-            <h3 className="text-sm font-bold mb-3">🔄 Biến động 6 tháng</h3>
+            <h3 className="text-sm font-bold mb-3">Biến động 6 tháng</h3>
             <div className="space-y-2">
               {mockTurnoverData.map(t => (
                 <div key={t.month} className="flex items-center gap-3">

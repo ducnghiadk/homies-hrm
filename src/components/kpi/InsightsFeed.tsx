@@ -17,7 +17,7 @@ export default function InsightsFeed({ insights, maxItems = 6 }: InsightsFeedPro
   return (
     <div className="space-y-2 animate-fade-in">
       <h3 className="text-xs font-bold flex items-center gap-1" style={{ color: 'var(--text-secondary)' }}>
-        💡 Insights cho bạn
+        Insights cho bạn
       </h3>
 
       {insights.slice(0, maxItems).map((insight, idx) => (

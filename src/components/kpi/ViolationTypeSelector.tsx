@@ -10,10 +10,10 @@ interface Props {
 
 const sevOrder = ['minor', 'medium', 'major', 'critical'] as const
 const sevLabels: Record<string, { label: string; color: string; bg: string }> = {
-  minor:    { label: '🟢 Nhẹ (5 điểm)',           color: '#1d4ed8', bg: '#dbeafe' },
-  medium:   { label: '🟡 Trung bình (10-15 điểm)', color: '#b45309', bg: '#FFF8E8' },
-  major:    { label: '🟠 Nặng (20 điểm)',          color: '#c2410c', bg: '#fed7aa' },
-  critical: { label: '🔴 Nghiêm trọng (30-50 điểm)', color: '#b91c1c', bg: '#fee2e2' },
+  minor:    { label: 'Nhẹ (5 điểm)',           color: '#1d4ed8', bg: '#dbeafe' },
+  medium:   { label: 'Trung bình (10-15 điểm)', color: '#b45309', bg: '#FFF8E8' },
+  major:    { label: 'Nặng (20 điểm)',          color: '#c2410c', bg: '#fed7aa' },
+  critical: { label: 'Nghiêm trọng (30-50 điểm)', color: '#b91c1c', bg: '#fee2e2' },
 }
 
 export default function ViolationTypeSelector({ onSelect, selected }: Props) {

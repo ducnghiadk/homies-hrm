@@ -111,7 +111,7 @@ export default function BatchViolationForm({ storeId, loggedBy }: Props) {
           count++
         }
       }
-      toast.success(`✅ Đã ghi nhận ${count} lỗi cho ${affectedCount} nhân viên (đồng bộ KPI & BSC)`)
+      toast.success(`Đã ghi nhận ${count} lỗi cho ${affectedCount} nhân viên (đồng bộ KPI & BSC)`)
       setSubmitted(true)
     } catch (err) {
       toast.error('Không thể lưu hồ sơ lỗi: ' + (err instanceof Error ? err.message : 'Vui lòng thử lại'))
@@ -149,7 +149,7 @@ export default function BatchViolationForm({ storeId, loggedBy }: Props) {
       {/* Employee list */}
       <div className="space-y-2">
         <h4 className="text-xs font-bold" style={{ color: 'var(--text-secondary)' }}>
-          👥 Nhân viên trong ca ({storeEmployees.length} người)
+          Nhân viên trong ca ({storeEmployees.length} người)
         </h4>
         {entries.map(entry => {
           const vioCount = entry.violations.length
@@ -213,7 +213,7 @@ export default function BatchViolationForm({ storeId, loggedBy }: Props) {
 
       {/* Summary */}
       <div className="card p-3 space-y-1.5">
-        <h4 className="text-xs font-bold" style={{ color: 'var(--text-secondary)' }}>📊 Tổng kết ca này</h4>
+        <h4 className="text-xs font-bold" style={{ color: 'var(--text-secondary)' }}>Tổng kết ca này</h4>
         <div className="text-xs" style={{ color: 'var(--text-primary)' }}>
           • {totalViolations} lỗi cho {affectedCount} nhân viên
         </div>
@@ -260,7 +260,7 @@ function AddViolationDialog({ employeeName, violationTypes, onAdd, onClose }: {
       <div className="relative w-full max-w-lg rounded-t-2xl p-4 pb-8 max-h-[80vh] overflow-y-auto animate-slide-up"
         style={{ background: 'var(--bg-primary)' }} onClick={e => e.stopPropagation()}>
         <div className="w-10 h-1 rounded-full mx-auto mb-3" style={{ background: 'var(--gray-300)' }} />
-        <h3 className="text-sm font-bold mb-3">➕ Thêm lỗi cho: {employeeName}</h3>
+        <h3 className="text-sm font-bold mb-3">Thêm lỗi cho: {employeeName}</h3>
 
         <div className="space-y-3">
           {Object.entries(bySeverity).map(([sev, types]) => {

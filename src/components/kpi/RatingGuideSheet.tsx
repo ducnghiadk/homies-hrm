@@ -34,7 +34,7 @@ export default function RatingGuideSheet({ criteria, open, onClose }: Props) {
         <div className="w-10 h-1 rounded-full mx-auto mb-3" style={{ background: 'var(--gray-300)' }} />
 
         <h3 className="text-sm font-bold mb-1" style={{ color: 'var(--text-primary)' }}>
-          📖 Hướng dẫn chấm điểm
+          Hướng dẫn chấm điểm
         </h3>
         <p className="text-xs mb-3" style={{ color: 'var(--text-secondary)' }}>{criteria.name}</p>
         {criteria.description && (

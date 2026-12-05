@@ -568,7 +568,7 @@ export default function ShiftRegisterPage() {
         </div>
 
         {/* Thanh cố định ở đáy màn hình di động (Sticky CTA) */}
-        <div className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-gray-200 p-4 z-40 shadow-lg">
+        <div className="fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] left-0 right-0 bg-white/95 backdrop-blur-md border-t border-gray-200 p-4 z-40 shadow-lg">
           <div className="max-w-xl mx-auto flex items-center justify-between gap-3">
             <div>
               <p className="text-[11px] text-gray-500 font-medium">Tổng ca đăng ký</p>

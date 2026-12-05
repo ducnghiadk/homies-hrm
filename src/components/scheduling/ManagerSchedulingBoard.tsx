@@ -649,7 +649,7 @@ export default function ManagerSchedulingBoard({ weekStartQuery, storeIdQuery }:
           emp: mapped,
           status: 'manual' as const,
           cleanedName: cleaned,
-          badgeLabel: `⚡ Đã nhớ: ${mapped.full_name}`,
+          badgeLabel: `Đã nhớ: ${mapped.full_name}`,
           badgeColor: 'bg-indigo-50 text-indigo-700 border-indigo-200',
           reasonText: 'Tự động ghép từ bộ nhớ bạn đã từng chỉnh sửa trước đây',
         }
@@ -663,7 +663,7 @@ export default function ManagerSchedulingBoard({ weekStartQuery, storeIdQuery }:
         emp: null,
         status: 'summary' as const,
         cleanedName: cleaned,
-        badgeLabel: '📋 Dòng tổng kết / tiêu đề (Sẽ bỏ qua)',
+        badgeLabel: 'Dòng tổng kết / tiêu đề (Sẽ bỏ qua)',
         badgeColor: 'bg-gray-100 text-gray-600 border-gray-300',
         reasonText: 'Dòng thống kê hoặc tiêu đề, hệ thống sẽ tự động bỏ qua khi lưu ca.',
       }
@@ -750,7 +750,7 @@ export default function ManagerSchedulingBoard({ weekStartQuery, storeIdQuery }:
           emp: matchedInCompany,
           status: 'inactive' as const,
           cleanedName: cleaned,
-          badgeLabel: `🚫 Đã nghỉ việc / ngưng hoạt động`,
+          badgeLabel: `Đã nghỉ việc / ngưng hoạt động`,
           badgeColor: 'bg-rose-50 text-rose-700 border-rose-300',
           reasonText: `Nhân viên ${matchedInCompany.full_name} (${storeName}) hiện đang ở trạng thái ngừng hoạt động.`,
         }
@@ -760,7 +760,7 @@ export default function ManagerSchedulingBoard({ weekStartQuery, storeIdQuery }:
         emp: matchedInCompany,
         status: 'other_store' as const,
         cleanedName: cleaned,
-        badgeLabel: `📍 Thuộc ${storeName}`,
+        badgeLabel: `Thuộc ${storeName}`,
         badgeColor: 'bg-purple-50 text-purple-800 border-purple-300',
         reasonText: `Nhân viên thuộc ${storeName}. Bạn có thể chọn để xếp ca mượn nhân sự / làm việc chéo chi nhánh.`,
         otherStoreName: storeName,
@@ -785,7 +785,7 @@ export default function ManagerSchedulingBoard({ weekStartQuery, storeIdQuery }:
       emp: null,
       status: 'not_found' as const,
       cleanedName: cleaned,
-      badgeLabel: `⚠️ Cần ghép tay`,
+      badgeLabel: `Cần ghép tay`,
       badgeColor: 'bg-amber-50 text-amber-800 border-amber-300',
       reasonText: `Không tìm thấy nhân viên "${cleaned}" trong cơ sở này.`,
       suggestedEmp: maxOverlap > 0 ? bestMatch : null,
@@ -3233,7 +3233,7 @@ export default function ManagerSchedulingBoard({ weekStartQuery, storeIdQuery }:
                     : 'bg-amber-50 text-amber-900 hover:bg-amber-100 border border-amber-300'
                 }`}
               >
-                ⚡ Hỗ trợ chéo ({modalCrossCount})
+                Hỗ trợ chéo ({modalCrossCount})
               </button>
             </div>
 
@@ -3248,7 +3248,7 @@ export default function ManagerSchedulingBoard({ weekStartQuery, storeIdQuery }:
                 <>
                   {isFull && (
                     <div className="flex items-center gap-2 bg-red-50 border-b border-red-100 px-5 py-2 text-xs font-bold text-red-700">
-                      <span>⛔ Ca này đã đạt số lượng tối đa cho phép ({currentAssignedCount}/{maxCount} người). Hệ thống chặn không cho xếp thêm.</span>
+                      <span>Ca này đã đạt số lượng tối đa cho phép ({currentAssignedCount}/{maxCount} người). Hệ thống chặn không cho xếp thêm.</span>
                     </div>
                   )}
 
@@ -3366,7 +3366,7 @@ export default function ManagerSchedulingBoard({ weekStartQuery, storeIdQuery }:
                             {/* Badge Hỗ trợ chéo nếu nhân sự thuộc chi nhánh khác */}
                             {rec.is_cross_store && (
                               <span className="inline-flex items-center gap-1 rounded-md border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10.5px] font-extrabold text-amber-800">
-                                ⚡ Hỗ trợ chéo ({rec.home_store_name || 'Khác'})
+                                Hỗ trợ chéo ({rec.home_store_name || 'Khác'})
                               </span>
                             )}
 
@@ -4980,7 +4980,7 @@ export default function ManagerSchedulingBoard({ weekStartQuery, storeIdQuery }:
                     : 'border-transparent text-gray-500 hover:text-gray-900'
                 }`}
               >
-                🔴 Lỗi chặn ({validationModalData.hardWarnings.length})
+                Lỗi chặn ({validationModalData.hardWarnings.length})
               </button>
               <button
                 type="button"
@@ -4991,7 +4991,7 @@ export default function ManagerSchedulingBoard({ weekStartQuery, storeIdQuery }:
                     : 'border-transparent text-gray-500 hover:text-gray-900'
                 }`}
               >
-                🟡 Cảnh báo lưu ý ({validationModalData.softWarnings.length})
+                Cảnh báo lưu ý ({validationModalData.softWarnings.length})
               </button>
             </div>
 
@@ -5057,13 +5057,13 @@ export default function ManagerSchedulingBoard({ weekStartQuery, storeIdQuery }:
 
                           {emp && (
                             <span className="font-bold text-xs text-gray-900">
-                              👤 {emp.full_name}
+                              {emp.full_name}
                             </span>
                           )}
 
                           {item.date && (
                             <span className="rounded-md bg-gray-100 px-1.5 py-0.5 text-[11px] font-medium text-gray-700">
-                              📅 {formatCalendarDate(item.date)}
+                              {formatCalendarDate(item.date)}
                             </span>
                           )}
 

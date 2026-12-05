@@ -72,7 +72,7 @@ export default function EvaluationResultCard({
       {/* Category breakdown */}
       <div className="p-3 space-y-2">
         <h4 className="text-xs font-bold" style={{ color: 'var(--text-secondary)' }}>
-          📊 Chi tiết theo hạng mục
+          Chi tiết theo hạng mục
         </h4>
         {evaluation.category_scores.map(cat => (
           <CategoryScoreCard
@@ -89,7 +89,7 @@ export default function EvaluationResultCard({
       {/* Manager comment */}
       {evaluation.manager_comment && (
         <div className="mx-3 mb-3 p-2 rounded-lg text-xs" style={{ background: '#f0fdf4', color: '#166534' }}>
-          <strong>💬 Nhận xét Manager:</strong> {evaluation.manager_comment}
+          <strong>Nhận xét Manager:</strong> {evaluation.manager_comment}
         </div>
       )}
 
@@ -99,7 +99,7 @@ export default function EvaluationResultCard({
           <button onClick={onAppeal}
             className="w-full py-2 rounded-xl text-xs font-bold"
             style={{ background: '#ede9fe', color: '#7c3aed' }}>
-            ⚖️ Khiếu nại kết quả
+            Khiếu nại kết quả
           </button>
         </div>
       )}
@@ -110,7 +110,7 @@ export default function EvaluationResultCard({
           background: evaluation.appeal_result === 'approved' ? '#dcfce7' : '#fee2e2',
           color: evaluation.appeal_result === 'approved' ? '#166534' : '#991b1b',
         }}>
-          <strong>⚖️ Kết quả KN:</strong> {evaluation.appeal_result === 'approved' ? 'Chấp nhận' : 'Từ chối'}
+          <strong>Kết quả KN:</strong> {evaluation.appeal_result === 'approved' ? 'Chấp nhận' : 'Từ chối'}
         </div>
       )}
     </div>

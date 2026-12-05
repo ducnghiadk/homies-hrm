@@ -37,7 +37,7 @@ export default function TrialEvaluationForm({
       {existingEvaluatorScores && existingEvaluatorScores.length > 0 && (
         <div className="card p-3">
           <h4 className="text-xs font-bold mb-2" style={{ color: 'var(--text-secondary)' }}>
-            👥 Người đánh giá khác
+            Người đánh giá khác
           </h4>
           {existingEvaluatorScores.map((es, i) => (
             <div key={i} className="flex items-center gap-2 py-1">
@@ -47,7 +47,7 @@ export default function TrialEvaluationForm({
               </span>
               <span className="text-[10px] px-1.5 py-0.5 rounded-full font-bold"
                 style={{ background: '#dcfce7', color: '#166534' }}>
-                ✅ Đã đánh giá
+                Đã đánh giá
               </span>
             </div>
           ))}
@@ -96,7 +96,7 @@ export default function TrialEvaluationForm({
 
       {/* Comment */}
       <div className="card p-3">
-        <label className="text-xs font-bold block mb-1">💬 Nhận xét (tuỳ chọn)</label>
+        <label className="text-xs font-bold block mb-1">Nhận xét (tuỳ chọn)</label>
         <textarea value={comment} onChange={e => setComment(e.target.value)}
           rows={3} placeholder="Nhận xét về nhân viên thử việc..."
           className="w-full px-3 py-2 rounded-lg text-xs resize-none outline-none"
@@ -107,7 +107,7 @@ export default function TrialEvaluationForm({
       <button onClick={() => setShowConfirm(true)}
         className="w-full py-2.5 rounded-xl text-sm font-bold text-white"
         style={{ background: 'var(--primary)' }}>
-        ✅ Gửi đánh giá thử việc
+        Gửi đánh giá thử việc
       </button>
 
       <ConfirmDialog isOpen={showConfirm} onClose={() => setShowConfirm(false)}

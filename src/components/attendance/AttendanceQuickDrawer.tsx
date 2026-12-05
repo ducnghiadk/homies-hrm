@@ -270,7 +270,7 @@ export default function AttendanceQuickDrawer({
                     {slot.status === 'on_time'
                       ? '✓ Đúng giờ'
                       : slot.status === 'missing_checkout'
-                      ? '⚠️ Quên chấm công'
+                      ? 'Quên chấm công'
                       : slot.status === 'late'
                       ? `Đi trễ (${slot.lateMinutes || 0}p)`
                       : slot.status === 'early'

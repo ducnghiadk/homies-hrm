@@ -146,10 +146,10 @@ export default function CreateRequestModal({ isOpen, onClose, onSuccess }: Creat
             <div className="grid grid-cols-2 gap-2">
               {[
                 { id: 'missed_checkin', label: '⏱️ Bổ sung chấm công' },
-                { id: 'learning_shift', label: '🎓 Ca học việc' },
-                { id: 'leave', label: '🏖️ Xin nghỉ phép' },
-                { id: 'shift_swap', label: '🔄 Đổi ca' },
-                { id: 'salary_advance', label: '💵 Tạm ứng lương' },
+                { id: 'learning_shift', label: 'Ca học việc' },
+                { id: 'leave', label: 'Xin nghỉ phép' },
+                { id: 'shift_swap', label: 'Đổi ca' },
+                { id: 'salary_advance', label: 'Tạm ứng lương' },
               ].map((item) => (
                 <button
                   type="button"
@@ -223,7 +223,7 @@ export default function CreateRequestModal({ isOpen, onClose, onSuccess }: Creat
           {/* Chọn nhanh lý do mẫu (1-Tap Presets) */}
           <div>
             <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">
-              ⚡ Gợi ý lý do chuẩn F&B (Nhấn để chọn nhanh):
+              Gợi ý lý do chuẩn F&B (Nhấn để chọn nhanh):
             </label>
             <div className="flex flex-wrap gap-1.5">
               {(REASON_PRESETS[type] || []).map((preset, idx) => (

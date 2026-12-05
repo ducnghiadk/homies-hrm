@@ -36,7 +36,7 @@ export default function RecognitionPage() {
   }
 
   return (
-    <AppShell title="Vinh danh & Kudos 🌟">
+    <AppShell title="Vinh danh & Kudos">
       <div className="space-y-4">
         {/* Tabs */}
         <div className="flex gap-2 animate-fade-in">
@@ -60,7 +60,7 @@ export default function RecognitionPage() {
             {/* Kudos I Received */}
             {myKudos.length > 0 && (
               <div className="card-elevated p-4" style={{background:'var(--primary-50)', border:'1px solid var(--primary)20'}}>
-                <h3 className="text-sm font-bold mb-2">💝 Kudos dành cho tôi ({myKudos.length})</h3>
+                <h3 className="text-sm font-bold mb-2">Kudos dành cho tôi ({myKudos.length})</h3>
                 {myKudos.map(k => {
                   const from = getEmployeeById(k.from_id)
                   const type = KUDOS_TYPES.find(t => t.type === k.type)
@@ -79,7 +79,7 @@ export default function RecognitionPage() {
             )}
 
             {/* All Kudos Feed */}
-            <h3 className="text-sm font-bold">📢 Tất cả Kudos</h3>
+            <h3 className="text-sm font-bold">Tất cả Kudos</h3>
             {mockKudos.map(k => {
               const from = getEmployeeById(k.from_id)
               const to = getEmployeeById(k.to_id)
@@ -120,7 +120,7 @@ export default function RecognitionPage() {
               </div>
             ) : (
               <div className="card p-4 space-y-4">
-                <h3 className="text-sm font-bold">💝 Gửi Kudos cho đồng nghiệp</h3>
+                <h3 className="text-sm font-bold">Gửi Kudos cho đồng nghiệp</h3>
 
                 {/* Type Selection */}
                 <div>
@@ -190,7 +190,7 @@ export default function RecognitionPage() {
                   <div className="text-xs font-semibold mt-0.5" style={{color:'var(--accent)'}}> {wof.title}</div>
                   <div className="flex items-center justify-center gap-3 mt-2">
                     <span className="text-xs px-2 py-0.5 rounded-full" style={{background:'#FFF8E8',color:'#D97706'}}>{wof.month}</span>
-                    <span className="text-xs" style={{color:'var(--text-muted)'}}>💝 {wof.total_kudos} kudos</span>
+                    <span className="text-xs" style={{color:'var(--text-muted)'}}>{wof.total_kudos} kudos</span>
                   </div>
                 </div>
               )
