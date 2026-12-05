@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { X, Clock, Calendar, AlertCircle, CheckCircle2, Sparkles, Send } from 'lucide-react'
 import { useAuthStore } from '@/store/auth-store'
+import { useStores } from '@/hooks/useStores'
 
 interface CreateRequestModalProps {
   isOpen: boolean
@@ -43,6 +44,7 @@ const REASON_PRESETS: Record<string, string[]> = {
 
 export default function CreateRequestModal({ isOpen, onClose, onSuccess }: CreateRequestModalProps) {
   const { user } = useAuthStore()
+  const { stores: activeStores } = useStores()
   const [type, setType] = useState<'missed_checkin' | 'learning_shift' | 'leave' | 'shift_swap' | 'salary_advance'>('missed_checkin')
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10))
   const [requestedHours, setRequestedHours] = useState<number>(3.5)
@@ -78,7 +80,7 @@ export default function CreateRequestModal({ isOpen, onClose, onSuccess }: Creat
         body: JSON.stringify({
           employee_id: user?.id || 'emp-nv0028',
           employee_name: user?.full_name || 'Nhân sự',
-          store_id: user?.store_id || 'store-001',
+          store_id: user?.store_id || activeStores[0]?.id || '',
           type,
           title: typeTitles[type] || 'Yêu cầu nhân sự',
           reason,

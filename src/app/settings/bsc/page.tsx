@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect } from 'react'
 import { useAuthStore } from '@/store/auth-store'
+import { useStores } from '@/hooks/useStores'
+import { getStoreDisplayName } from '@/lib/mock-data'
 import { useRouter } from 'next/navigation'
 import AppShell from '@/components/layout/AppShell'
 import {
@@ -52,7 +54,9 @@ export default function BSCSettingsPage() {
   const router = useRouter()
 
   const [activeTab, setActiveTab] = useState<BSCSettingTab>('criteria')
-  const [selectedStoreId, setSelectedStoreId] = useState('store-001')
+  const { stores: activeStores, allStores } = useStores()
+  const [pickedStoreId, setSelectedStoreId] = useState('')
+  const selectedStoreId = pickedStoreId || activeStores[0]?.id || ''
   const [selectedPeriod, setSelectedPeriod] = useState('2026-08')
   const [savedToast, setSavedToast] = useState('')
 
@@ -77,7 +81,7 @@ export default function BSCSettingsPage() {
     t => t.store_id === selectedStoreId && t.period === selectedPeriod
   ) || {
     store_id: selectedStoreId,
-    store_name: selectedStoreId === 'store-001' ? 'Homies Hồ Bá Phấn' : 'Homies Chi Nhánh 429',
+    store_name: getStoreDisplayName(allStores.find(s => s.id === selectedStoreId)) || selectedStoreId,
     period: selectedPeriod,
     profit_threshold_daily: 6500000,
     target_mode: 'auto_3_6_months',
