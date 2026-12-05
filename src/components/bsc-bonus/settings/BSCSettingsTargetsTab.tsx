@@ -236,7 +236,7 @@ export default function BSCSettingsTargetsTab({
               onChange={e => setPeriodScope(e.target.value as 'range_months' | 'single_month' | 'progressive_roadmap')}
               className="px-2.5 py-1.5 rounded-xl border border-[#2F6FA8]/40 bg-blue-50/50 font-bold text-[#2F6FA8] text-xs outline-none focus:border-[#2F6FA8]"
             >
-              <option value="progressive_roadmap">🚀 Lộ Trình 6 Tháng (T07 ➔ T12)</option>
+              <option value="progressive_roadmap">Lộ Trình 6 Tháng (T07 ➔ T12)</option>
               <option value="range_months">Cố định 1 mốc cả kỳ</option>
               <option value="single_month">Chỉ riêng tháng hiện tại ({selectedPeriod})</option>
             </select>
@@ -338,9 +338,9 @@ export default function BSCSettingsTargetsTab({
                             onChange={e => handleUpdateRoadmapRow(row.period, 'leniency_pct', Number(e.target.value))}
                             className="py-1 px-2 rounded-lg border border-gray-200 bg-white text-xs font-bold text-gray-800 outline-none"
                           >
-                            <option value={50}>🟢 Giảm 50% điểm phạt (Làm quen)</option>
-                            <option value={20}>🟡 Giảm 20% điểm phạt (Tăng tốc)</option>
-                            <option value={0}>🔵 Chuẩn 100% (Không giảm)</option>
+                            <option value={50}>Giảm 50% điểm phạt (Làm quen)</option>
+                            <option value={20}>Giảm 20% điểm phạt (Tăng tốc)</option>
+                            <option value={0}>Chuẩn 100% (Không giảm)</option>
                           </select>
                         </td>
 

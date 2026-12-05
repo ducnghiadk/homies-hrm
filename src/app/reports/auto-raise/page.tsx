@@ -53,7 +53,7 @@ export default function AutoRaisePage() {
                   </div>
                 )}
               </div>
-              <div className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>💬 {c.reason}</div>
+              <div className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>{c.reason}</div>
             </div>
           ))}
         </div>

@@ -305,7 +305,7 @@ export default function BSCMonthlyInputForm({
             <h3 className="text-xs font-bold text-[#001D3D]">Form Nhập Tính BSC Tháng</h3>
             <span className="text-[11px] text-gray-500 font-semibold font-mono">({period})</span>
             <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 hidden sm:inline-flex items-center gap-1">
-              ⚡ Tự động hóa iPOS &amp; IVT
+              Tự động hóa iPOS &amp; IVT
             </span>
             {isApproved && (
               <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 inline-flex items-center gap-1">
@@ -387,7 +387,7 @@ export default function BSCMonthlyInputForm({
                 <div className="pt-0.5">
                   <div className="flex justify-between items-center mb-0.5">
                     <label className="text-[11px] font-semibold text-gray-700">Mốc Hòa Vốn (Ngày):</label>
-                    <span className="text-[9px] font-bold text-gray-500 bg-gray-100 px-1 py-0.2 rounded">⚙️ SETTING</span>
+                    <span className="text-[9px] font-bold text-gray-500 bg-gray-100 px-1 py-0.2 rounded">SETTING</span>
                   </div>
                   <div className="relative">
                     <input

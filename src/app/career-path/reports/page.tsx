@@ -20,7 +20,7 @@ export default function CareerPathReportsPage() {
     <div style={{ padding: '16px 16px 80px', maxWidth: 600, margin: '0 auto' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
         <Link href="/career-path/settings" style={{ fontSize: 20, textDecoration: 'none' }}>←</Link>
-        <h1 style={{ fontSize: 18, fontWeight: 700, margin: 0 }}>📊 Báo cáo Career Path</h1>
+        <h1 style={{ fontSize: 18, fontWeight: 700, margin: 0 }}>Báo cáo Career Path</h1>
       </div>
 
       {/* Summary Cards */}
@@ -55,7 +55,7 @@ export default function CareerPathReportsPage() {
 
       {/* Analytics */}
       <div style={{ padding: 14, borderRadius: 12, background: '#fff', border: '1px solid #eee', marginBottom: 16 }}>
-        <h2 style={{ fontSize: 14, fontWeight: 600, margin: '0 0 10px' }}>📈 Analytics</h2>
+        <h2 style={{ fontSize: 14, fontWeight: 600, margin: '0 0 10px' }}>Analytics</h2>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
           {[
             { label: 'Thời gian TB thăng tiến', value: `${report.analytics.avg_time_to_promotion}d`, icon: '📅' },
@@ -73,7 +73,7 @@ export default function CareerPathReportsPage() {
 
       {/* Retention by Level */}
       <div style={{ padding: 14, borderRadius: 12, background: '#fff', border: '1px solid #eee', marginBottom: 16 }}>
-        <h2 style={{ fontSize: 14, fontWeight: 600, margin: '0 0 10px' }}>🔒 Tỷ lệ giữ chân theo cấp bậc</h2>
+        <h2 style={{ fontSize: 14, fontWeight: 600, margin: '0 0 10px' }}>Tỷ lệ giữ chân theo cấp bậc</h2>
         {report.analytics.retention_by_level.map(r => (
           <div key={r.level_id} style={{ marginBottom: 6 }}>
             <ProgressBar value={r.retention_rate} height={6} label={r.level_id.replace('level-', '')}
@@ -84,7 +84,7 @@ export default function CareerPathReportsPage() {
 
       {/* Upcoming Promotions */}
       <div style={{ padding: 14, borderRadius: 12, background: '#fff', border: '1px solid #eee', marginBottom: 16 }}>
-        <h2 style={{ fontSize: 14, fontWeight: 600, margin: '0 0 10px' }}>🚀 Sắp thăng tiến</h2>
+        <h2 style={{ fontSize: 14, fontWeight: 600, margin: '0 0 10px' }}>Sắp thăng tiến</h2>
         {report.upcoming_promotions.map(p => (
           <div key={p.employee_id} style={{ padding: 8, borderRadius: 8, marginBottom: 6, background: '#f8f9ff' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 4 }}>
@@ -99,7 +99,7 @@ export default function CareerPathReportsPage() {
       {/* Warnings */}
       {report.warnings.length > 0 && (
         <div style={{ padding: 14, borderRadius: 12, background: '#fff3e0', border: '1px solid #ffe0b2' }}>
-          <h2 style={{ fontSize: 14, fontWeight: 600, margin: '0 0 10px', color: '#e65100' }}>⚠️ Cảnh báo</h2>
+          <h2 style={{ fontSize: 14, fontWeight: 600, margin: '0 0 10px', color: '#e65100' }}>Cảnh báo</h2>
           {report.warnings.map((w, i) => (
             <div key={i} style={{
               padding: 8, borderRadius: 8, marginBottom: 6, fontSize: 12,

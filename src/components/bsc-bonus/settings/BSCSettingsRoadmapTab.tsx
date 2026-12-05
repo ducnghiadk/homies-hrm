@@ -379,7 +379,7 @@ export default function BSCSettingsRoadmapTab({ onNotify }: BSCSettingsRoadmapTa
                         : 'text-gray-600 hover:text-gray-900'
                     }`}
                   >
-                    💵 Số Tiền Cụ Thể (VNĐ)
+                    Số Tiền Cụ Thể (VNĐ)
                   </button>
                 </div>
 

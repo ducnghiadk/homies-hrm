@@ -355,9 +355,9 @@ export async function POST(req: NextRequest) {
     }
 
     // Tạo thông điệp báo cáo định dạng đẹp để Bot gửi ngay vào nhóm Zalo/Telegram
-    const targetLabel = logType === 'personal' ? `👤 Nhân viên: ${employeeName}` : `🏪 Cửa hàng: ${storeId}`
+    const targetLabel = logType === 'personal' ? `Nhân viên: ${employeeName}` : `Cửa hàng: ${storeId}`
     const telegramCard = [
-      `📋 *[BIÊN BẢN GHI NHẬN LỖI - CHỜ DUYỆT]*`,
+      `*[BIÊN BẢN GHI NHẬN LỖI - CHỜ DUYỆT]*`,
       `• ${targetLabel}`,
       `• Phân loại: ${logType === 'personal' ? 'Lỗi cá nhân' : 'Lỗi vận hành quán'}`,
       `• Lỗi vi phạm: ${subErrorName} ${matchedItem ? `(${matchedItem.code})` : ''}`,
@@ -366,10 +366,10 @@ export async function POST(req: NextRequest) {
       body.shift_name ? `• Ca làm: ${body.shift_name}` : null,
       body.order_code ? `• Mã đơn: ${body.order_code}` : null,
       resolvedEvidenceUrl
-        ? `• 📸 Bằng chứng ảnh: ${resolvedEvidenceUrl.startsWith('data:image/') ? 'Đã đính kèm ảnh chụp (xem trên HRM)' : resolvedEvidenceUrl}`
+        ? `• Bằng chứng ảnh: ${resolvedEvidenceUrl.startsWith('data:image/') ? 'Đã đính kèm ảnh chụp (xem trên HRM)' : resolvedEvidenceUrl}`
         : null,
       `⏳ Trạng thái: Chờ CEO duyệt cuối`,
-      `🔗 Xem trên HRM: /bsc-bonus`,
+      `Xem trên HRM: /bsc-bonus`,
     ]
       .filter(Boolean)
       .join('\n')

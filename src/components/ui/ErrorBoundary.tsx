@@ -203,7 +203,7 @@ function ErrorFallback({
         {/* Dev notice */}
         {process.env.NODE_ENV === 'development' && (
           <p className="text-xs text-gray-400 text-center mt-4">
-            🔧 Development mode: Full error details visible
+            Development mode: Full error details visible
           </p>
         )}
       </div>
@@ -236,7 +236,7 @@ export class AsyncErrorBoundary extends Component<
     if (this.state.hasError) {
       return this.props.fallback || (
         <div className="p-4 bg-warning-50 border border-warning-200 rounded-xl">
-          <p className="text-warning-800 font-medium">⚠️ Async operation failed</p>
+          <p className="text-warning-800 font-medium">Async operation failed</p>
           <Button size="sm" variant="outline" onClick={this.handleReset} className="mt-2">
             Retry
           </Button>

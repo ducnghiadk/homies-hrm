@@ -22,16 +22,16 @@ export default function AdminPage() {
   )
 
   return (
-    <AppShell title="Cấu hình hệ thống ⚙️">
+    <AppShell title="Cấu hình hệ thống">
       <div className="space-y-4">
         {/* Header Actions */}
         <div className="flex gap-2 animate-fade-in">
           <button className="flex-1 py-2 rounded-xl text-xs font-semibold transition-all"
             style={{ background: view === 'categories' ? 'var(--primary)' : 'var(--gray-100)', color: view === 'categories' ? 'white' : 'var(--text-secondary)' }}
-            onClick={() => setView('categories')}>⚙️ Cấu hình</button>
+            onClick={() => setView('categories')}>Cấu hình</button>
           <button className="flex-1 py-2 rounded-xl text-xs font-semibold transition-all"
             style={{ background: view === 'audit' ? 'var(--primary)' : 'var(--gray-100)', color: view === 'audit' ? 'white' : 'var(--text-secondary)' }}
-            onClick={() => setView('audit')}>📋 Audit Log</button>
+            onClick={() => setView('audit')}>Audit Log</button>
         </div>
 
         {view === 'categories' && (

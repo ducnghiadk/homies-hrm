@@ -34,7 +34,7 @@ export default function SmartGreeting({ storeId, urgentCount }: SmartGreetingPro
 
   return (
     <div className="animate-fade-in">
-      <h1 className="text-lg font-bold mb-0.5">{greeting}, {firstName}! 👋</h1>
+      <h1 className="text-lg font-bold mb-0.5">{greeting}, {firstName}!</h1>
       <p className="text-xs mb-3" style={{ color: 'var(--text-secondary)' }}>
         KPI tháng {month}/{year}
       </p>

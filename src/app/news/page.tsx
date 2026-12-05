@@ -12,7 +12,7 @@ export default function NewsPage() {
       <div className="space-y-4">
         {/* Announcements */}
         <div className="animate-fade-in">
-          <h3 className="text-sm font-bold mb-2" style={{ color: 'var(--text-primary)' }}>📢 Thông báo quan trọng</h3>
+          <h3 className="text-sm font-bold mb-2" style={{ color: 'var(--text-primary)' }}>Thông báo quan trọng</h3>
           <div className="space-y-2">
             {mockAnnouncements.filter(a => a.is_active).map(a => {
               const color = priorityColor[a.priority] || '#2F6FA8'
@@ -25,7 +25,7 @@ export default function NewsPage() {
                       <p className="text-xs mt-1 line-clamp-2" style={{ color: 'var(--text-secondary)' }}>{a.content}</p>
                       <div className="flex items-center gap-2 mt-1.5">
                         <span className="text-[9px] px-1.5 py-0.5 rounded-full font-medium" style={{ background: color + '20', color }}>
-                          {a.priority === 'urgent' ? '🔥 Khẩn' : a.priority === 'important' ? '⚡ Cao' : 'ℹ️ Bình thường'}
+                          {a.priority === 'urgent' ? 'Khẩn' : a.priority === 'important' ? 'Cao' : 'ℹ️ Bình thường'}
                         </span>
                         <span className="text-[9px]" style={{ color: 'var(--text-muted)' }}>
                           {new Date(a.created_at).toLocaleDateString('vi')}
@@ -42,7 +42,7 @@ export default function NewsPage() {
 
         {/* News Feed */}
         <div className="animate-slide-up">
-          <h3 className="text-sm font-bold mb-2" style={{ color: 'var(--text-primary)' }}>📰 Tin tức nội bộ</h3>
+          <h3 className="text-sm font-bold mb-2" style={{ color: 'var(--text-primary)' }}>Tin tức nội bộ</h3>
           <div className="space-y-2">
             {mockNews.map((article, idx) => (
               <div key={article.id} className="card animate-slide-up" style={{ animationDelay: `${idx * 0.05}s` }}>
@@ -55,12 +55,12 @@ export default function NewsPage() {
                     <div className="text-sm font-bold line-clamp-2" style={{ color: 'var(--text-primary)' }}>{article.title}</div>
                     <p className="text-xs mt-0.5 line-clamp-2" style={{ color: 'var(--text-secondary)' }}>{article.excerpt}</p>
                     <div className="flex items-center gap-2 mt-1.5">
-                      <span className="text-[9px]" style={{ color: 'var(--text-muted)' }}>✍️ {article.author_name}</span>
+                      <span className="text-[9px]" style={{ color: 'var(--text-muted)' }}>{article.author_name}</span>
                       <span className="text-[9px]" style={{ color: 'var(--text-muted)' }}>
                         {new Date(article.published_at).toLocaleDateString('vi')}
                       </span>
                       <span className="text-[9px] flex items-center gap-0.5" style={{ color: 'var(--text-muted)' }}>
-                        ❤️ {article.likes}
+                        {article.likes}
                       </span>
                     </div>
                   </div>

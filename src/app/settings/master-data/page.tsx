@@ -720,7 +720,7 @@ export default function SettingsMasterDataPage() {
 
                             <div className="flex items-center justify-between sm:justify-end gap-3 border-t sm:border-t-0 pt-3 sm:pt-0 border-gray-50">
                               <span className="text-xs font-semibold text-gray-400">
-                                {presentation.badge === 'Khối quản lý' ? '🔑 Quyền quản lý' : pos.name === 'Trưởng ca' ? '🔑 Quyền trưởng ca' : '👤 Nhân viên vận hành'}
+                                {presentation.badge === 'Khối quản lý' ? 'Quyền quản lý' : pos.name === 'Trưởng ca' ? 'Quyền trưởng ca' : 'Nhân viên vận hành'}
                               </span>
                               <div className="flex items-center gap-1.5">
                                 {positionEmployees.length > 0 && (
@@ -845,15 +845,15 @@ export default function SettingsMasterDataPage() {
                   <div>
                     <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Thuộc chi nhánh</label>
                     <select value={deptStoreId} onChange={e => setDeptStoreId(e.target.value)} className="w-full rounded-2xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-primary-600">
-                      <option value="all">🌐 Toàn hệ thống</option>
-                      {stores.map(s => <option key={s.id} value={s.id}>📍 {s.name.replace('Homies Milk Tea - ', '')}</option>)}
+                      <option value="all">Toàn hệ thống</option>
+                      {stores.map(s => <option key={s.id} value={s.id}>{s.name.replace('Homies Milk Tea - ', '')}</option>)}
                     </select>
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Trưởng bộ phận</label>
                     <select value={deptManagerId} onChange={e => setDeptManagerId(e.target.value)} className="w-full rounded-2xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-primary-600">
                       <option value="">-- Chọn nhân sự --</option>
-                      {employees.map(e => <option key={e.id} value={e.id}>👤 {e.full_name} ({e.role})</option>)}
+                      {employees.map(e => <option key={e.id} value={e.id}>{e.full_name} ({e.role})</option>)}
                     </select>
                   </div>
                 </div>

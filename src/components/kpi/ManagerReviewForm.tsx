@@ -170,13 +170,13 @@ export default function ManagerReviewForm({
       {/* Self comment */}
       {evaluation.self_comment && (
         <div className="card p-3 text-xs" style={{ background: '#eff6ff', color: '#1e40af' }}>
-          <strong>💬 NV tự nhận xét:</strong> {evaluation.self_comment}
+          <strong>NV tự nhận xét:</strong> {evaluation.self_comment}
         </div>
       )}
 
       {/* Manager comment */}
       <div className="card p-3">
-        <label className="text-xs font-bold block mb-1">💬 Nhận xét của Manager *</label>
+        <label className="text-xs font-bold block mb-1">Nhận xét của Manager *</label>
         <textarea value={comment} onChange={e => setComment(e.target.value)}
           rows={3} placeholder="Nhận xét về hiệu suất nhân viên..."
           className="w-full px-3 py-2 rounded-lg text-xs resize-none outline-none"
@@ -194,13 +194,13 @@ export default function ManagerReviewForm({
           }}
             className="flex-1 py-2.5 rounded-xl text-xs font-semibold"
             style={{ background: 'var(--gray-100)', color: 'var(--text-secondary)' }}>
-            💾 Lưu nháp
+            Lưu nháp
           </button>
         )}
         <button onClick={() => setShowConfirm(true)} disabled={!comment.trim()}
           className="flex-1 py-2.5 rounded-xl text-xs font-bold text-white disabled:opacity-50"
           style={{ background: comment.trim() ? '#7c3aed' : 'var(--gray-300)' }}>
-          ✅ Hoàn thành review
+          Hoàn thành review
         </button>
       </div>
 
@@ -208,7 +208,7 @@ export default function ManagerReviewForm({
         <button onClick={onPublish}
           className="w-full py-2.5 rounded-xl text-xs font-bold text-white"
           style={{ background: '#1E9E57' }}>
-          📢 Công bố kết quả
+          Công bố kết quả
         </button>
       )}
 

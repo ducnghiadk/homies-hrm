@@ -37,7 +37,7 @@ export default function AttendanceReportPage() {
 
         {/* Employee Table */}
         <div className="card animate-slide-up" style={{ animationDelay: '0.05s' }}>
-          <h3 className="text-sm font-bold mb-3" style={{ color: 'var(--text-primary)' }}>👥 Chi tiết theo nhân viên</h3>
+          <h3 className="text-sm font-bold mb-3" style={{ color: 'var(--text-primary)' }}>Chi tiết theo nhân viên</h3>
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>

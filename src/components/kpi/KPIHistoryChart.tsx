@@ -17,7 +17,7 @@ export default function KPIHistoryChart({ evaluations, currentPeriod }: Props) {
   if (sorted.length === 0) {
     return (
       <div className="card p-4 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
-        📊 Chưa có dữ liệu lịch sử KPI
+        Chưa có dữ liệu lịch sử KPI
       </div>
     )
   }
@@ -29,7 +29,7 @@ export default function KPIHistoryChart({ evaluations, currentPeriod }: Props) {
   return (
     <div className="card p-3">
       <h4 className="text-xs font-bold mb-3" style={{ color: 'var(--text-secondary)' }}>
-        📈 Lịch sử KPI ({sorted.length} tháng)
+        Lịch sử KPI ({sorted.length} tháng)
       </h4>
 
       {/* Chart */}

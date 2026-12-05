@@ -27,7 +27,7 @@ export default function GamificationPage() {
   const nextLevel = LEVEL_THRESHOLDS.find(l => l.min > myPoints)
 
   return (
-    <AppShell title="Gamification 🎮">
+    <AppShell title="Gamification">
       <div className="space-y-4">
         {/* Tabs */}
         <div className="flex gap-1.5 overflow-x-auto animate-fade-in" style={{scrollbarWidth:'none'}}>
@@ -85,7 +85,7 @@ export default function GamificationPage() {
 
             {/* My Badges */}
             <div className="card animate-slide-up" style={{animationDelay:'0.1s'}}>
-              <h3 className="text-sm font-bold mb-2">🏅 Huy hiệu của tôi</h3>
+              <h3 className="text-sm font-bold mb-2">Huy hiệu của tôi</h3>
               {myBadges.length > 0 ? (
                 <div className="flex gap-3 overflow-x-auto pb-1" style={{scrollbarWidth:'none'}}>
                   {myBadges.map(badge => (
@@ -105,7 +105,7 @@ export default function GamificationPage() {
 
             {/* Points History */}
             <div className="card animate-slide-up" style={{animationDelay:'0.15s'}}>
-              <h3 className="text-sm font-bold mb-2">💰 Lịch sử điểm</h3>
+              <h3 className="text-sm font-bold mb-2">Lịch sử điểm</h3>
               <div className="space-y-2">
                 {myHistory.slice(0, 6).map(pt => (
                   <div key={pt.id} className="flex items-center justify-between py-1.5 border-t" style={{borderColor:'var(--gray-100)'}}>
@@ -193,9 +193,9 @@ export default function GamificationPage() {
                   <div className="text-xs font-bold">{badge.name}</div>
                   <div className="text-xs mt-1" style={{color:'var(--text-secondary)'}}>{badge.desc}</div>
                   {earned ? (
-                    <span className="mt-2 inline-block px-2 py-0.5 rounded-full text-[9px] font-bold" style={{background:'var(--success-light)', color:'var(--success)'}}>✅ Đã đạt</span>
+                    <span className="mt-2 inline-block px-2 py-0.5 rounded-full text-[9px] font-bold" style={{background:'var(--success-light)', color:'var(--success)'}}>Đã đạt</span>
                   ) : (
-                    <span className="mt-2 inline-block px-2 py-0.5 rounded-full text-[9px]" style={{background:'var(--gray-100)', color:'var(--text-muted)'}}>🔒 Chưa đạt</span>
+                    <span className="mt-2 inline-block px-2 py-0.5 rounded-full text-[9px]" style={{background:'var(--gray-100)', color:'var(--text-muted)'}}>Chưa đạt</span>
                   )}
                 </div>
               )
@@ -208,7 +208,7 @@ export default function GamificationPage() {
           <div className="space-y-3 animate-slide-up">
             <div className="card-elevated p-4 text-center">
               <div className="text-xs" style={{color:'var(--text-secondary)'}}>Điểm khả dụng</div>
-              <div className="text-2xl font-black" style={{color:'var(--primary)'}}>{myPoints.toLocaleString()} ⭐</div>
+              <div className="text-2xl font-black" style={{color:'var(--primary)'}}>{myPoints.toLocaleString()}</div>
             </div>
             {[
               {name:'Voucher trà sữa size L', points: 100, emoji:'🧋', stock: 5},

@@ -56,7 +56,7 @@ export default function SelfEvaluationForm({
     if (!restoredDraft || restoredRef.current) return
     restoredRef.current = true
     if (restoredDraft.scores && Object.keys(restoredDraft.scores).length > 0) {
-      toast.info('📝 Đã khôi phục bản nháp từ phiên trước')
+      toast.info('Đã khôi phục bản nháp từ phiên trước')
     }
   }, [restoredDraft])
 
@@ -184,7 +184,7 @@ export default function SelfEvaluationForm({
 
       {/* Comment */}
       <div className="card p-3">
-        <label className="text-xs font-bold block mb-1">💬 Nhận xét chung (tuỳ chọn)</label>
+        <label className="text-xs font-bold block mb-1">Nhận xét chung (tuỳ chọn)</label>
         <textarea value={comment} onChange={e => setComment(e.target.value)}
           rows={3} placeholder="Nhận xét về tháng làm việc..."
           className="w-full px-3 py-2 rounded-lg text-xs resize-none outline-none"
@@ -203,7 +203,7 @@ export default function SelfEvaluationForm({
         <button onClick={() => setShowConfirm(true)} disabled={!allFilled}
           className="flex-1 py-2.5 rounded-xl text-sm font-bold text-white disabled:opacity-50"
           style={{ background: allFilled ? 'var(--primary)' : 'var(--gray-300)' }}>
-          ✅ Gửi đánh giá
+          Gửi đánh giá
         </button>
       </div>
 

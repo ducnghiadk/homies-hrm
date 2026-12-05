@@ -35,7 +35,7 @@ export default function HROverviewPage() {
 
         {/* Gender + Tenure */}
         <div className="card animate-slide-up">
-          <h3 className="text-sm font-bold mb-3" style={{ color: 'var(--text-primary)' }}>👥 Cơ cấu</h3>
+          <h3 className="text-sm font-bold mb-3" style={{ color: 'var(--text-primary)' }}>Cơ cấu</h3>
           <div className="grid grid-cols-2 gap-4">
             <div>
               <div className="text-xs mb-1" style={{ color: 'var(--text-muted)' }}>Giới tính</div>
@@ -44,7 +44,7 @@ export default function HROverviewPage() {
                 <div style={{ width: `${d.gender_ratio.female / d.total_employees * 100}%`, background: '#ec4899' }} />
               </div>
               <div className="flex justify-between text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-                <span>♂ {d.gender_ratio.male}</span><span>♀ {d.gender_ratio.female}</span>
+                <span>{d.gender_ratio.male}</span><span>{d.gender_ratio.female}</span>
               </div>
             </div>
             <div className="text-center">
@@ -57,7 +57,7 @@ export default function HROverviewPage() {
 
         {/* By Store */}
         <div className="card animate-slide-up" style={{ animationDelay: '0.05s' }}>
-          <h3 className="text-sm font-bold mb-3" style={{ color: 'var(--text-primary)' }}>🏪 Theo cửa hàng</h3>
+          <h3 className="text-sm font-bold mb-3" style={{ color: 'var(--text-primary)' }}>Theo cửa hàng</h3>
           {d.by_store.map(s => (
             <div key={s.store} className="mb-2">
               <div className="flex justify-between text-xs mb-1">
@@ -73,7 +73,7 @@ export default function HROverviewPage() {
 
         {/* By Position */}
         <div className="card animate-slide-up" style={{ animationDelay: '0.1s' }}>
-          <h3 className="text-sm font-bold mb-3" style={{ color: 'var(--text-primary)' }}>💼 Theo vị trí</h3>
+          <h3 className="text-sm font-bold mb-3" style={{ color: 'var(--text-primary)' }}>Theo vị trí</h3>
           <div className="flex flex-wrap gap-2">
             {d.by_position.map(p => (
               <div key={p.position} className="px-3 py-2 rounded-xl text-center" style={{ background: 'var(--gray-50)', minWidth: '80px' }}>
@@ -86,7 +86,7 @@ export default function HROverviewPage() {
 
         {/* Trend */}
         <div className="card animate-slide-up" style={{ animationDelay: '0.15s' }}>
-          <h3 className="text-sm font-bold mb-3" style={{ color: 'var(--text-primary)' }}>📈 Xu hướng 6 tháng</h3>
+          <h3 className="text-sm font-bold mb-3" style={{ color: 'var(--text-primary)' }}>Xu hướng 6 tháng</h3>
           <div className="flex items-end gap-1 h-24">
             {d.monthly_trend.map(m => (
               <div key={m.month} className="flex-1 flex flex-col items-center">

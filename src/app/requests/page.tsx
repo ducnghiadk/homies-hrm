@@ -106,7 +106,7 @@ export default function RequestsPage() {
         })
         const data = await res.json()
         if (data.success) {
-          setActionMessage(action === 'approve' ? '✅ Đã duyệt đơn thành công!' : '❌ Đã từ chối đơn.')
+          setActionMessage(action === 'approve' ? 'Đã duyệt đơn thành công!' : 'Đã từ chối đơn.')
           setTimeout(() => setActionMessage(null), 3000)
         }
       } catch {
@@ -271,10 +271,10 @@ export default function RequestsPage() {
             >
               <option value="ALL">Toàn bộ loại đơn</option>
               <option value="missed_checkin">⏱️ Bổ sung chấm công</option>
-              <option value="learning_shift">🎓 Ca học việc</option>
-              <option value="leave">🏖️ Nghỉ phép</option>
-              <option value="shift_swap">🔄 Đổi ca</option>
-              <option value="salary_advance">💵 Tạm ứng lương</option>
+              <option value="learning_shift">Ca học việc</option>
+              <option value="leave">Nghỉ phép</option>
+              <option value="shift_swap">Đổi ca</option>
+              <option value="salary_advance">Tạm ứng lương</option>
             </select>
           </div>
         </div>
@@ -348,7 +348,7 @@ export default function RequestsPage() {
                     {/* Chi tiết nội dung */}
                     <div className="bg-white dark:bg-gray-800/60 p-2.5 rounded-xl border border-gray-100 dark:border-gray-800 text-xs space-y-1">
                       <p className="font-semibold text-gray-800 dark:text-gray-200 flex items-center gap-1">
-                        <span>📌 {req.title}</span>
+                        <span>{req.title}</span>
                       </p>
                       <p className="text-gray-600 dark:text-gray-400 italic">
                         "{req.reason}"
@@ -360,12 +360,12 @@ export default function RequestsPage() {
                       )}
                       {req.amount && (
                         <p className="text-emerald-600 dark:text-emerald-400 font-bold text-[11px]">
-                          💵 Số tiền: {req.amount.toLocaleString('vi-VN')} đ
+                          Số tiền: {req.amount.toLocaleString('vi-VN')} đ
                         </p>
                       )}
                       {req.notes && (
                         <p className="text-gray-500 dark:text-gray-400 text-[10px] border-t border-gray-100 dark:border-gray-700/50 pt-1 mt-1">
-                          💬 Ghi chú: {req.notes}
+                          Ghi chú: {req.notes}
                         </p>
                       )}
                     </div>
@@ -409,7 +409,7 @@ export default function RequestsPage() {
           onClose={() => setIsCreateModalOpen(false)}
           onSuccess={() => {
             fetchRequests()
-            setActionMessage('✅ Đã gửi đơn thành công đến Quản lý!')
+            setActionMessage('Đã gửi đơn thành công đến Quản lý!')
             setTimeout(() => setActionMessage(null), 3000)
           }}
         />

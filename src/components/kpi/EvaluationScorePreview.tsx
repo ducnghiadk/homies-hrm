@@ -18,7 +18,7 @@ export default function EvaluationScorePreview({
   return (
     <div className="card p-3 space-y-3">
       <div className="flex items-center gap-2">
-        <span className="text-xs font-bold" style={{ color: 'var(--text-secondary)' }}>📊 Điểm dự kiến</span>
+        <span className="text-xs font-bold" style={{ color: 'var(--text-secondary)' }}>Điểm dự kiến</span>
         <div className="flex-1" />
         <div className="text-2xl font-black" style={{ color: grade?.color || '#6b7280' }}>
           {totalScore}

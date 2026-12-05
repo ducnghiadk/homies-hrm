@@ -19,7 +19,7 @@ export default function LearningPage() {
 
   if (!hasHydrated) {
     return (
-      <AppShell title="Học tập & Phát triển 📚">
+      <AppShell title="Học tập & Phát triển">
         <div className="flex items-center justify-center min-h-[50vh]">
           <div className="animate-spin rounded-full h-8 w-8 border-2 border-primary-500 border-t-transparent" />
         </div>
@@ -34,7 +34,7 @@ export default function LearningPage() {
   const myCompleted = mockMyEnrollments.filter(e => e.status === 'completed')
 
   return (
-    <AppShell title="Học tập & Phát triển 📚">
+    <AppShell title="Học tập & Phát triển">
       <div className="space-y-4">
         {/* Stats */}
         <div className="grid grid-cols-3 gap-2 animate-fade-in">
@@ -55,10 +55,10 @@ export default function LearningPage() {
         {/* Tabs */}
         <div className="flex gap-1 animate-fade-in">
           {[
-            { k: 'courses' as const, l: '📚 Khóa học' },
-            { k: 'my' as const, l: '📖 Của tôi' },
-            { k: 'certs' as const, l: '🏅 Chứng chỉ' },
-            { k: 'skills' as const, l: '⭐ Kỹ năng' },
+            { k: 'courses' as const, l: 'Khóa học' },
+            { k: 'my' as const, l: 'Của tôi' },
+            { k: 'certs' as const, l: 'Chứng chỉ' },
+            { k: 'skills' as const, l: 'Kỹ năng' },
           ].map(({ k, l }) => (
             <button key={k} className="flex-1 py-2 rounded-xl text-xs font-semibold transition-all"
               style={{ background: tab === k ? 'var(--primary)' : 'var(--gray-100)', color: tab === k ? 'white' : 'var(--text-secondary)' }}
@@ -119,7 +119,7 @@ export default function LearningPage() {
         {/* MY LEARNING */}
         {tab === 'my' && (
           <div className="space-y-3 animate-slide-up">
-            {myInProgress.length > 0 && <h3 className="text-sm font-bold">📖 Đang học</h3>}
+            {myInProgress.length > 0 && <h3 className="text-sm font-bold">Đang học</h3>}
             {myInProgress.map(e => {
               const course = mockCourses.find(c => c.id === e.course_id)!
               return (
@@ -135,7 +135,7 @@ export default function LearningPage() {
                 </div>
               )
             })}
-            {myCompleted.length > 0 && <h3 className="text-sm font-bold mt-4">✅ Đã hoàn thành</h3>}
+            {myCompleted.length > 0 && <h3 className="text-sm font-bold mt-4">Đã hoàn thành</h3>}
             {myCompleted.map(e => {
               const course = mockCourses.find(c => c.id === e.course_id)!
               return (
@@ -177,7 +177,7 @@ export default function LearningPage() {
         {tab === 'skills' && (
           <div className="space-y-3 animate-slide-up">
             <div className="card p-4">
-              <h3 className="text-sm font-bold mb-3">⭐ Ma trận kỹ năng</h3>
+              <h3 className="text-sm font-bold mb-3">Ma trận kỹ năng</h3>
               {mockSkillMatrix.map((s, i) => (
                 <div key={i} className="py-2.5 border-t" style={{ borderColor: 'var(--gray-100)' }}>
                   <div className="flex justify-between mb-1">

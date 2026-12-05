@@ -24,7 +24,7 @@ export default function WellnessPage() {
 
   if (!hasHydrated) {
     return (
-      <AppShell title="Sức khỏe & Khảo sát 🌿">
+      <AppShell title="Sức khỏe & Khảo sát">
         <div className="flex items-center justify-center min-h-[50vh]">
           <div className="animate-spin rounded-full h-8 w-8 border-2 border-primary-500 border-t-transparent" />
         </div>
@@ -58,7 +58,7 @@ export default function WellnessPage() {
   }
 
   return (
-    <AppShell title="Sức khỏe & Sắc thái 🧘">
+    <AppShell title="Sức khỏe & Sắc thái">
       <div className="space-y-4">
         {/* Tabs */}
         <div className="flex gap-2 animate-fade-in">
@@ -108,7 +108,7 @@ export default function WellnessPage() {
             ) : moodSubmitted ? (
               <div className="card-elevated p-8 text-center animate-scale-in">
                 <div className="text-5xl mb-2">{MOOD_EMOJIS[selectedMood!]?.emoji}</div>
-                <h3 className="text-lg font-bold" style={{color:'var(--success)'}}>Đã ghi nhận! ✅</h3>
+                <h3 className="text-lg font-bold" style={{color:'var(--success)'}}>Đã ghi nhận!</h3>
                 <p className="text-xs mt-1" style={{color:'var(--text-secondary)'}}>Cảm ơn bạn đã chia sẻ</p>
               </div>
             ) : (
@@ -121,7 +121,7 @@ export default function WellnessPage() {
             {/* Mood Summary */}
             <div className="card animate-slide-up" style={{animationDelay:'0.1s'}}>
               <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-bold">📊 Mood 7 ngày qua</h3>
+                <h3 className="text-sm font-bold">Mood 7 ngày qua</h3>
                 <div className="flex items-center gap-1">
                   <TrendingUp size={14} style={{color: avgMood >= 3.5 ? 'var(--success)' : 'var(--warning)'}}/>
                   <span className="text-sm font-bold" style={{color: avgMood >= 3.5 ? 'var(--success)' : 'var(--warning)'}}>
@@ -162,7 +162,7 @@ export default function WellnessPage() {
 
             {/* Mood History */}
             <div className="card animate-slide-up" style={{animationDelay:'0.15s'}}>
-              <h3 className="text-sm font-bold mb-2">📝 Lịch sử mood</h3>
+              <h3 className="text-sm font-bold mb-2">Lịch sử mood</h3>
               <div className="space-y-2">
                 {myMoods.map(m => {
                   const info = MOOD_EMOJIS[m.mood]
@@ -188,16 +188,16 @@ export default function WellnessPage() {
             {/* Submit */}
             {!fbSent ? (
               <div className="card p-4 animate-slide-up">
-                <h3 className="text-sm font-bold mb-3">💬 Gửi góp ý ẩn danh</h3>
+                <h3 className="text-sm font-bold mb-3">Gửi góp ý ẩn danh</h3>
                 <div className="space-y-3">
                   <div>
                     <label className="text-xs font-medium mb-1.5 block" style={{color:'var(--text-secondary)'}}>Danh mục</label>
                     <div className="flex gap-2 flex-wrap">
                       {[
-                        {k:'workplace',l:'🏢 Nơi làm việc'},
-                        {k:'schedule',l:'📅 Ca làm'},
-                        {k:'culture',l:'🎯 Văn hóa'},
-                        {k:'other',l:'💡 Khác'},
+                        {k:'workplace',l:'Nơi làm việc'},
+                        {k:'schedule',l:'Ca làm'},
+                        {k:'culture',l:'Văn hóa'},
+                        {k:'other',l:'Khác'},
                       ].map(({k,l})=>(
                         <button key={k} className="px-3 py-1.5 rounded-lg text-xs font-medium transition-all"
                           style={{
@@ -215,7 +215,7 @@ export default function WellnessPage() {
                       value={fbContent} onChange={e=>setFbContent(e.target.value)}/>
                   </div>
                   <div className="p-2 rounded-lg text-xs flex items-center gap-1.5" style={{background:'var(--gray-100)',color:'var(--text-muted)'}}>
-                    🔒 Hoàn toàn ẩn danh — Quản lý không thể biết ai gửi
+                    Hoàn toàn ẩn danh — Quản lý không thể biết ai gửi
                   </div>
                   <button className="btn btn-primary btn-block" onClick={handleFeedbackSubmit}
                     disabled={!fbContent.trim()} style={{opacity: !fbContent.trim() ? 0.5 : 1}}>
@@ -234,7 +234,7 @@ export default function WellnessPage() {
             {/* Recent Feedback (manager view) */}
             {user.role !== 'employee' && (
               <div className="card animate-slide-up" style={{animationDelay:'0.1s'}}>
-                <h3 className="text-sm font-bold mb-2">📋 Góp ý gần đây</h3>
+                <h3 className="text-sm font-bold mb-2">Góp ý gần đây</h3>
                 {mockFeedbackBox.map(fb => (
                   <div key={fb.id} className="py-2.5 border-t" style={{borderColor:'var(--gray-100)'}}>
                     <div className="flex items-center gap-2">
@@ -251,7 +251,7 @@ export default function WellnessPage() {
                       background: fb.status==='resolved' ? 'var(--success-light)' : fb.status==='reviewed' ? 'var(--warning-light)' : 'var(--gray-100)',
                       color: fb.status==='resolved' ? 'var(--success)' : fb.status==='reviewed' ? 'var(--warning)' : 'var(--text-muted)',
                     }}>
-                      {fb.status === 'resolved' ? '✅ Đã xử lý' : fb.status === 'reviewed' ? '👀 Đang xem xét' : '⏳ Chờ xem'}
+                      {fb.status === 'resolved' ? 'Đã xử lý' : fb.status === 'reviewed' ? 'Đang xem xét' : '⏳ Chờ xem'}
                     </span>
                   </div>
                 ))}

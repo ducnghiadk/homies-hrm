@@ -180,7 +180,7 @@ export function KPIProgramScopeStep({
           {mapValidation.has_blocking && (
             <div className="rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-xs text-rose-900 space-y-1">
               <div className="font-bold flex items-center gap-1.5 text-rose-800">
-                <span>⚠️ Sơ đồ có lỗi chặn cần khắc phục trước khi tiếp tục:</span>
+                <span>Sơ đồ có lỗi chặn cần khắc phục trước khi tiếp tục:</span>
               </div>
               <ul className="list-disc list-inside space-y-0.5 text-[11px] text-rose-700">
                 {mapValidation.issues

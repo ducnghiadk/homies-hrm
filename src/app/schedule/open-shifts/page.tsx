@@ -92,7 +92,7 @@ function OpenShiftCard({ os, onClaim, highlighted }: { os: OpenShift; onClaim: (
 
       {os.note && (
         <p className="text-xs text-gray-500 italic bg-warning-50 px-3 py-1.5 rounded-lg">
-          💡 {os.note}
+          {os.note}
         </p>
       )}
 
@@ -256,7 +256,7 @@ function OpenShiftsPageContent() {
           autoApprove: false,
         })
 
-        setToast('📨 Đã gửi yêu cầu — chờ Manager duyệt')
+        setToast('Đã gửi yêu cầu — chờ Manager duyệt')
       } else {
         notifyOpenShiftClaimResult({
           openShiftId: confirmId,
@@ -281,10 +281,10 @@ function OpenShiftsPageContent() {
           })
         }
 
-        setToast('✅ Đã nhận ca thành công (tự duyệt)!')
+        setToast('Đã nhận ca thành công (tự duyệt)!')
       }
     } else {
-      setToast('❌ Không thể nhận ca')
+      setToast('Không thể nhận ca')
     }
     setConfirmId(null)
     setRefreshKey(k => k + 1)

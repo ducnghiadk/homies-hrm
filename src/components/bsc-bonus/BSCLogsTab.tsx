@@ -578,7 +578,7 @@ export default function BSCLogsTab({ storeId, period }: BSCLogsTabProps) {
                           <div className="text-xs text-gray-500 font-medium mt-0.5">
                             {hasErrors ? (
                               <span className="text-rose-600 font-bold font-mono">
-                                ⚠️ Ghi nhận {emp.errors.length} lỗi vi phạm (Phạt tổng -{totalPoints} điểm)
+                                Ghi nhận {emp.errors.length} lỗi vi phạm (Phạt tổng -{totalPoints} điểm)
                               </span>
                             ) : (
                               <span className="text-emerald-600 font-semibold flex items-center gap-1">
@@ -850,7 +850,7 @@ export default function BSCLogsTab({ storeId, period }: BSCLogsTabProps) {
                             ? 'bg-amber-100 text-amber-900'
                             : 'bg-blue-100 text-blue-900'
                         }`}>
-                          {item.log_kind === 'personal' ? '👤 Cá nhân' : '🏪 Vận hành'}
+                          {item.log_kind === 'personal' ? 'Cá nhân' : 'Vận hành'}
                         </span>
                       </td>
                       <td className="py-3.5 px-4">
@@ -1036,12 +1036,12 @@ export default function BSCLogsTab({ storeId, period }: BSCLogsTabProps) {
                         </span>
                       </div>
                       <div className="text-[11px] font-mono text-gray-200 mt-1 flex flex-wrap gap-x-3 gap-y-0.5">
-                        <span>📅 {viewingProofItem.occurred_at ? new Date(viewingProofItem.occurred_at).toLocaleString('vi-VN') : 'Không rõ mốc giờ'}</span>
-                        <span>📍 {storeLabelOf(viewingProofItem.store_id)}</span>
+                        <span>{viewingProofItem.occurred_at ? new Date(viewingProofItem.occurred_at).toLocaleString('vi-VN') : 'Không rõ mốc giờ'}</span>
+                        <span>{storeLabelOf(viewingProofItem.store_id)}</span>
                         {viewingProofItem.shift_name && <span>⏰ {viewingProofItem.shift_name}</span>}
                       </div>
                       <div className="text-[10px] text-gray-300 mt-0.5 truncate">
-                        👤 {viewingProofItem.employee_name || 'Nhân sự'} • Mã sự kiện: {viewingProofItem.event_id || viewingProofItem.id}
+                        {viewingProofItem.employee_name || 'Nhân sự'} • Mã sự kiện: {viewingProofItem.event_id || viewingProofItem.id}
                       </div>
                     </div>
                   </div>

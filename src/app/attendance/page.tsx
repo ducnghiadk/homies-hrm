@@ -560,7 +560,7 @@ export default function AttendanceTimesheetPage() {
         }
 
         setSyncModalMessage({ type: 'success', text: msg })
-        setToastMessage(`⚡ ${msg}`)
+        setToastMessage(`${msg}`)
         setTimeout(() => setToastMessage(null), 4500)
 
         // Cập nhật lại nhãn giờ đồng bộ
@@ -667,9 +667,9 @@ export default function AttendanceTimesheetPage() {
               : (json.count || json.data.length)
             const srcLabel = json.source === 'ipos_cloud' ? 'đám mây App iPOS HRM' : 'kho dữ liệu máy chủ'
             if (count > 0) {
-              setToastMessage(`⚡ Đồng bộ iPOS tức thì thành công: Đã cập nhật ${count} lượt chấm công từ ${srcLabel}!`)
+              setToastMessage(`Đồng bộ iPOS tức thì thành công: Đã cập nhật ${count} lượt chấm công từ ${srcLabel}!`)
             } else {
-              setToastMessage(`⚡ Kết nối iPOS thành công: Chưa có lượt chấm công nào phát sinh trong kỳ đang xem.`)
+              setToastMessage(`Kết nối iPOS thành công: Chưa có lượt chấm công nào phát sinh trong kỳ đang xem.`)
             }
             setTimeout(() => setToastMessage(null), 4000)
           }
@@ -2732,7 +2732,7 @@ export default function AttendanceTimesheetPage() {
                   className="w-full flex items-center justify-center gap-2 rounded-xl bg-amber-50 border border-amber-300 p-2.5 text-xs font-bold text-amber-900 hover:bg-amber-100 transition shadow-2xs cursor-pointer"
                 >
                   <Sparkles size={14} className="text-amber-600" />
-                  <span>⚡ Gán nhanh: Ca phát sinh 18:00 - 23:00 (Miễn phạt đi trễ)</span>
+                  <span>Gán nhanh: Ca phát sinh 18:00 - 23:00 (Miễn phạt đi trễ)</span>
                 </button>
 
                 <div>

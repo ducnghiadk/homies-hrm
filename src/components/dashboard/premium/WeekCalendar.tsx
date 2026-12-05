@@ -25,7 +25,7 @@ export function WeekCalendar({ days, totalHours }: Props) {
       {totalHours !== undefined && (
         <div className="mt-4 pt-4 border-t border-gray-100 flex items-center justify-between">
           <span className="text-sm text-gray-500">Tổng giờ tuần này</span>
-          <span className="font-semibold text-gray-900">{totalHours}h {totalHours >= 40 && <span className="text-emerald-500 ml-2">✅ Đủ giờ</span>}</span>
+          <span className="font-semibold text-gray-900">{totalHours}h {totalHours >= 40 && <span className="text-emerald-500 ml-2">Đủ giờ</span>}</span>
         </div>
       )}
     </div>

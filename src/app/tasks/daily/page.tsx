@@ -49,7 +49,7 @@ export default function DailyTasksPage() {
                     background: activeTask.status === 'completed' ? '#1E9E5720' : '#F6C85F20',
                     color: activeTask.status === 'completed' ? '#1E9E57' : '#F6C85F',
                   }}>
-                  {activeTask.status === 'completed' ? '✅ Hoàn thành' : `🔄 ${activeTask.progress}%`}
+                  {activeTask.status === 'completed' ? 'Hoàn thành' : `${activeTask.progress}%`}
                 </span>
               </div>
               <div className="w-full h-2 rounded-full" style={{ background: 'var(--gray-100)' }}>
