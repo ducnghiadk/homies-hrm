@@ -11,6 +11,7 @@ import { isEmployeeOnLeave } from '@/lib/leave-attendance-sync'
 import { useNetworkStatus } from '@/hooks/useNetworkStatus'
 import { calculateDistance, formatTime } from '@/lib/utils'
 import { storeAdapter, type StoreWithWifi } from '@/lib/adapters/store-adapter'
+import { useStores } from '@/hooks/useStores'
 import confetti from 'canvas-confetti'
 import {
   ArrowLeft, Clock, Navigation, AlertTriangle,
@@ -229,7 +230,18 @@ function CheckInPageContent() {
   }, [])
 
   const noSchedule = !todaySchedule
-  const targetStoreId = todaySchedule?.store_id || currentUser.store_id
+  // Không có lịch hôm nay: cho chọn chi nhánh. CEO/HR/quản lý vùng chọn mọi quán đang hoạt động,
+  // người khác chọn quán chính + quán phụ của mình. Quán tạm dừng không hiện để chọn.
+  const { stores: activeStores } = useStores()
+  const isChainWide = ['ceo', 'hr_admin', 'area_manager'].includes(currentUser.role)
+  const ownStoreIds = [currentUser.store_id, ...(currentUser.secondary_store_ids || [])].filter(Boolean)
+  const pickableStores = isChainWide ? activeStores : activeStores.filter((s) => ownStoreIds.includes(s.id))
+  const defaultStoreId = pickableStores.some((s) => s.id === currentUser.store_id)
+    ? currentUser.store_id
+    : pickableStores[0]?.id || currentUser.store_id
+  const [pickedStoreId, setPickedStoreId] = useState('')
+  const chosenStoreId = pickableStores.some((s) => s.id === pickedStoreId) ? pickedStoreId : defaultStoreId
+  const targetStoreId = todaySchedule?.store_id || chosenStoreId
 
   useEffect(() => {
     let active = true
@@ -756,6 +768,20 @@ function CheckInPageContent() {
               <div>
                 <p className="text-sm font-semibold text-dark-700">Hôm nay bạn không có lịch</p>
                 <p className="text-xs text-gray-400">Bạn vẫn có thể check-in</p>
+                {pickableStores.length > 1 && (
+                  <label className="mt-2 flex items-center gap-2 text-xs text-gray-500">
+                    Chấm công tại
+                    <select
+                      value={chosenStoreId}
+                      onChange={(e) => setPickedStoreId(e.target.value)}
+                      className="rounded-lg border border-gray-200 bg-white px-2 py-1 text-xs font-semibold text-dark-700"
+                    >
+                      {pickableStores.map((s) => (
+                        <option key={s.id} value={s.id}>{s.name}</option>
+                      ))}
+                    </select>
+                  </label>
+                )}
               </div>
             </div>
           )}
