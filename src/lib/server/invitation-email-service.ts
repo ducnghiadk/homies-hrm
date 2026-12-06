@@ -5,7 +5,17 @@ import {
   formatProbationSalarySummary,
   formatVnd,
 } from '@/app/employees/invitations/new/_components/invitation-salary'
+import { DEFAULT_EMAIL_PERSONAL_NOTE } from '@/app/employees/invitations/new/_components/invitation-constants'
 import { getSmtpEmailConfig, validateSmtpEmailConfig } from './email-config'
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
 
 export interface SendInvitationEmailInput {
   /** Mã link bí mật của lời mời trên máy chủ; link trong email chỉ dùng mã này. */
@@ -80,8 +90,8 @@ function buildInvitationEmailHtml(invitation: SendInvitationEmailInput['invitati
           <h1 style="margin:8px 0 0; font-size:20px; color:#111827;">Thư mời hoàn tất hồ sơ nhận việc</h1>
         </div>
         <div style="padding:24px; line-height:1.7;">
-          <p>Kính gửi <strong>${invitation.full_name || 'Ứng viên'}</strong>,</p>
-          <p>${invitation.email_personal_note || 'Chúng tôi rất ấn tượng với hồ sơ của bạn và mong muốn bạn đồng hành cùng đội ngũ Homies.'}</p>
+          <p>Kính gửi <strong>${escapeHtml(invitation.full_name || 'Ứng viên')}</strong>,</p>
+          <p style="white-space: pre-line; margin: 12px 0;">${escapeHtml(invitation.email_personal_note || DEFAULT_EMAIL_PERSONAL_NOTE)}</p>
           <div style="background:#f9fafb; border:1px solid #e5e7eb; border-radius:12px; padding:16px; margin:16px 0;">
             <div><strong>Vị trí dự kiến:</strong> ${positionLabel}</div>
             <div><strong>Chi nhánh dự kiến:</strong> ${storeLabel}</div>
@@ -145,7 +155,7 @@ export async function sendInvitationEmail(input: SendInvitationEmailInput & { in
   const text = [
     `Kính gửi ${input.invitation.full_name || 'Ứng viên'},`,
     '',
-    input.invitation.email_personal_note || 'Chúng tôi rất ấn tượng với hồ sơ của bạn và mong muốn bạn đồng hành cùng đội ngũ Homies.',
+    input.invitation.email_personal_note || DEFAULT_EMAIL_PERSONAL_NOTE,
     '',
     `Vị trí dự kiến: ${mockPositions.find((position) => position.id === input.invitation.position_id)?.name || input.invitation.position_id}`,
     `Chi nhánh dự kiến: ${resolveStoreLabel(input.invitation.store_id, input.storeName)}`,

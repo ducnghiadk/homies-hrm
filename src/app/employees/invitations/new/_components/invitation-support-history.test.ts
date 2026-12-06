@@ -4,6 +4,7 @@ import {
   buildContactFromUser,
   extractRecentContactsFromInvitations,
   isLegacySeedSupportContact,
+  isLegacyShortPersonalNote,
   mergeSupportContactLists,
   pickInitialSupportContact,
   removeSupportContact,
@@ -109,5 +110,13 @@ describe('invitation-support-history helpers', () => {
       { name: 'A', info: '1' },
       { name: 'B', info: '2' },
     ])
+  })
+
+  it('detects legacy 1-sentence personal note while preserving custom notes', () => {
+    assert.equal(
+      isLegacyShortPersonalNote('Chúng tôi rất ấn tượng với hồ sơ của bạn và mong muốn bạn đồng hành cùng đội ngũ Homies.'),
+      true,
+    )
+    assert.equal(isLegacyShortPersonalNote('Chào mừng bạn đến với Homies Hồ Bá Phấn!'), false)
   })
 })

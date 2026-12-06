@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { Briefcase, Calendar, ChevronDown, ChevronUp, Landmark, Mail, MapPin, Phone, User, Wallet, X } from 'lucide-react'
 import { mockPositions, type Store } from '@/lib/mock-data'
-import { ROLE_OPTIONS } from './invitation-constants'
+import { EMAIL_NOTE_TEMPLATES, ROLE_OPTIONS } from './invitation-constants'
 import {
   computeProbationSalaryAmount,
   formatNumberWithDots,
@@ -605,13 +605,35 @@ export function InvitationFormPanels({
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-gray-600">Lời nhắn từ bộ phận tuyển dụng</label>
+              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1.5">
+                <label className="text-xs font-medium text-gray-600">Lời nhắn từ bộ phận tuyển dụng</label>
+                <div className="flex flex-wrap items-center gap-1">
+                  <span className="text-[11px] font-medium text-gray-400">Mẫu:</span>
+                  {EMAIL_NOTE_TEMPLATES.map((tpl) => {
+                    const isSelected = emailConfig.personalNote.trim() === tpl.content.trim()
+                    return (
+                      <button
+                        key={tpl.id}
+                        type="button"
+                        onClick={() => onEmailConfigChange('personalNote', tpl.content)}
+                        className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold transition-colors ${
+                          isSelected
+                            ? 'border-[#2F6FA8] bg-[#2F6FA8] text-white'
+                            : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100'
+                        }`}
+                      >
+                        {tpl.label}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
               <textarea
                 value={emailConfig.personalNote}
                 onChange={(event) => onEmailConfigChange('personalNote', event.target.value)}
-                placeholder="Ví dụ: Chúng tôi mong muốn bạn đồng hành cùng đội ngũ Homies..."
-                rows={2}
-                className="w-full resize-none rounded-[10px] border border-gray-200 bg-white px-3 py-2 text-[13px] text-gray-800 transition-all focus:border-[#2F6FA8] focus:outline-none focus:ring-2 focus:ring-[#2F6FA8]/15"
+                placeholder="Nhập lời chào mừng và lưu ý chuẩn bị hồ sơ cho ứng viên..."
+                rows={5}
+                className="w-full resize-y rounded-[10px] border border-gray-200 bg-white px-3 py-2 text-[13px] leading-5 text-gray-800 transition-all focus:border-[#2F6FA8] focus:outline-none focus:ring-2 focus:ring-[#2F6FA8]/15"
               />
             </div>
 

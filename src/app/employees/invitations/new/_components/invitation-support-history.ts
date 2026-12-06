@@ -11,6 +11,13 @@ export interface SupportHistoryPayload {
 
 const STORAGE_KEY = 'homies_invitation_support_history_v1'
 const MAX_RECENT_CONTACTS = 5
+const LEGACY_SHORT_NOTE =
+  'Chúng tôi rất ấn tượng với hồ sơ của bạn và mong muốn bạn đồng hành cùng đội ngũ Homies.'
+
+/** Detect the old 1-sentence default personal note so returning users get upgraded to the fuller template. */
+export function isLegacyShortPersonalNote(note?: string | null): boolean {
+  return (note || '').trim() === LEGACY_SHORT_NOTE
+}
 
 function normalizePlainText(value?: string | null): string {
   return (value || '')
@@ -169,7 +176,9 @@ export function loadSupportHistoryFromStorage(): SupportHistoryPayload {
       recent,
       lastSubject: typeof parsed.lastSubject === 'string' && parsed.lastSubject.trim() ? parsed.lastSubject : undefined,
       lastPersonalNote:
-        typeof parsed.lastPersonalNote === 'string' && parsed.lastPersonalNote.trim()
+        typeof parsed.lastPersonalNote === 'string' &&
+        parsed.lastPersonalNote.trim() &&
+        !isLegacyShortPersonalNote(parsed.lastPersonalNote)
           ? parsed.lastPersonalNote
           : undefined,
     }
