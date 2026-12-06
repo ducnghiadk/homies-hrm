@@ -6,8 +6,8 @@ export const ROLE_OPTIONS = [
 
 export const DEFAULT_EMAIL_SUBJECT = '[Homies Milk Tea] Thư mời nhận việc và hoàn tất hồ sơ nhân sự'
 export const DEFAULT_EMAIL_PERSONAL_NOTE = 'Chúng tôi rất ấn tượng với hồ sơ của bạn và mong muốn bạn đồng hành cùng đội ngũ Homies.'
-export const DEFAULT_EMAIL_SUPPORT_NAME = 'Hoàng Thị Yến (HR Dept)'
-export const DEFAULT_EMAIL_SUPPORT_INFO = '0956677889 / yen@bobahouse.vn'
+export const DEFAULT_EMAIL_SUPPORT_NAME = ''
+export const DEFAULT_EMAIL_SUPPORT_INFO = ''
 
 export function getDefaultEmailDeadline() {
   const date = new Date()

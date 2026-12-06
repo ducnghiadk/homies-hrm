@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlertCircle, ArrowLeft, Check, ChevronRight, Eye, ListChecks, Save, Send, Sparkles } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import AppShell from '@/components/layout/AppShell'
@@ -28,6 +28,17 @@ import {
   sanitizeNumericInput,
 } from './_components/invitation-salary'
 import { createInitialEmailConfig, INITIAL_FORM } from './_components/invitation-state'
+import {
+  buildContactFromUser,
+  extractRecentContactsFromInvitations,
+  loadSupportHistoryFromStorage,
+  mergeSupportContactLists,
+  pickInitialSupportContact,
+  removeSupportContact,
+  saveSupportHistoryToStorage,
+  upsertSupportContact,
+  type SupportContact,
+} from './_components/invitation-support-history'
 import { InvitationSuccessView } from './_components/InvitationSuccessView'
 import type {
   CreatedInvitationState,
@@ -77,6 +88,10 @@ export default function NewInvitationPage() {
   const [settings, setSettings] = useState<InvitationSettings | null>(null)
   const [submitError, setSubmitError] = useState('')
   const [rightTab, setRightTab] = useState<'preview' | 'summary'>('preview')
+  const [recentSupportContacts, setRecentSupportContacts] = useState<SupportContact[]>([])
+  const hasManuallyEditedSupportRef = useRef(false)
+
+  const currentUserContact = useMemo(() => buildContactFromUser(user), [user])
 
   const selectableStores = useMemo(
     () => storeOptionsWithCurrent(stores, allStores, form.store_id),
@@ -112,13 +127,55 @@ export default function NewInvitationPage() {
   useEffect(() => {
     if (!hasHydrated || !isAuthenticated) return
     let active = true
+
     fetchInvitationSettings().then((result) => {
       if (active && result.ok && result.data) setSettings(result.data)
     })
+
+    const localHistory = loadSupportHistoryFromStorage()
+    Promise.resolve().then(() => {
+      if (!active) return
+      setRecentSupportContacts(localHistory.recent)
+      if (!hasManuallyEditedSupportRef.current) {
+        const picked = pickInitialSupportContact({
+          localRecent: localHistory.recent,
+          serverRecent: [],
+          currentUserContact,
+        })
+        setEmailConfig((prev) => ({
+          ...prev,
+          subject: localHistory.lastSubject || prev.subject,
+          personalNote: localHistory.lastPersonalNote || prev.personalNote,
+          supportName: picked.name || prev.supportName,
+          supportInfo: picked.info || prev.supportInfo,
+        }))
+      }
+    })
+
+    syncInvitationsFromServer().then((result) => {
+      if (!active || !result.ok || !Array.isArray(result.data)) return
+      const serverRecent = extractRecentContactsFromInvitations(result.data)
+      if (serverRecent.length === 0) return
+
+      setRecentSupportContacts((prev) => mergeSupportContactLists(prev, serverRecent))
+      if (!hasManuallyEditedSupportRef.current && localHistory.recent.length === 0) {
+        const picked = pickInitialSupportContact({
+          localRecent: [],
+          serverRecent,
+          currentUserContact,
+        })
+        setEmailConfig((prev) => ({
+          ...prev,
+          supportName: picked.name,
+          supportInfo: picked.info,
+        }))
+      }
+    })
+
     return () => {
       active = false
     }
-  }, [hasHydrated, isAuthenticated])
+  }, [hasHydrated, isAuthenticated, currentUserContact])
 
   const readinessChecks = useMemo(() => {
     const officialNum = Number(sanitizeNumericInput(form.official_salary || '') || 0)
@@ -219,7 +276,44 @@ export default function NewInvitationPage() {
   }
 
   const updateEmailConfig = (key: keyof InvitationEmailConfig, value: string) => {
+    if (key === 'supportName' || key === 'supportInfo') {
+      hasManuallyEditedSupportRef.current = true
+    }
     setEmailConfig((current) => ({ ...current, [key]: value }))
+  }
+
+  const handleSelectSupportContact = (contact: SupportContact) => {
+    hasManuallyEditedSupportRef.current = true
+    setEmailConfig((current) => ({
+      ...current,
+      supportName: contact.name,
+      supportInfo: contact.info,
+    }))
+  }
+
+  const handleRemoveSupportContact = (contact: SupportContact) => {
+    setRecentSupportContacts((prev) => {
+      const next = removeSupportContact(prev, contact)
+      saveSupportHistoryToStorage({
+        recent: next,
+        lastSubject: emailConfig.subject,
+        lastPersonalNote: emailConfig.personalNote,
+      })
+      return next
+    })
+  }
+
+  const persistCurrentEmailPreferences = () => {
+    const nextRecent = upsertSupportContact(recentSupportContacts, {
+      name: emailConfig.supportName,
+      info: emailConfig.supportInfo,
+    })
+    setRecentSupportContacts(nextRecent)
+    saveSupportHistoryToStorage({
+      recent: nextRecent,
+      lastSubject: emailConfig.subject,
+      lastPersonalNote: emailConfig.personalNote,
+    })
   }
 
   const applyPreset = (presetId: string) => {
@@ -322,6 +416,7 @@ export default function NewInvitationPage() {
       setSaving(false)
       return
     }
+    persistCurrentEmailPreferences()
     await syncInvitationsFromServer()
     setSaving(false)
     setCreatedInvitation({
@@ -343,6 +438,7 @@ export default function NewInvitationPage() {
       setSaving(false)
       return
     }
+    persistCurrentEmailPreferences()
     const sendResult = await sendServerInvitationEmail(created.id)
     await syncInvitationsFromServer()
     setSaving(false)
@@ -357,8 +453,17 @@ export default function NewInvitationPage() {
   }
 
   const handleCreateAnother = () => {
+    const preferredContact = recentSupportContacts[0] || currentUserContact || { name: '', info: '' }
+    hasManuallyEditedSupportRef.current = false
     setForm(INITIAL_FORM)
-    setEmailConfig(createInitialEmailConfig())
+    setEmailConfig(
+      createInitialEmailConfig({
+        subject: emailConfig.subject,
+        personalNote: emailConfig.personalNote,
+        supportName: preferredContact.name,
+        supportInfo: preferredContact.info,
+      }),
+    )
     setErrors({})
     setCreatedInvitation(null)
     setSubmitError('')
@@ -522,8 +627,12 @@ export default function NewInvitationPage() {
                 form={form}
                 errors={errors}
                 emailConfig={emailConfig}
+                recentSupportContacts={recentSupportContacts}
+                currentUserContact={currentUserContact}
                 onUpdate={updateForm}
                 onEmailConfigChange={updateEmailConfig}
+                onSelectSupportContact={handleSelectSupportContact}
+                onRemoveSupportContact={handleRemoveSupportContact}
               />
             </div>
 

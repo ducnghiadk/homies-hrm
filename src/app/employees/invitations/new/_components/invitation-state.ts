@@ -39,12 +39,12 @@ export const INITIAL_FORM: InvitationFormData = {
   notes: '',
 }
 
-export function createInitialEmailConfig(): InvitationEmailConfig {
+export function createInitialEmailConfig(overrides?: Partial<InvitationEmailConfig>): InvitationEmailConfig {
   return {
-    subject: DEFAULT_EMAIL_SUBJECT,
-    personalNote: DEFAULT_EMAIL_PERSONAL_NOTE,
-    deadline: getDefaultEmailDeadline(),
-    supportName: DEFAULT_EMAIL_SUPPORT_NAME,
-    supportInfo: DEFAULT_EMAIL_SUPPORT_INFO,
+    subject: overrides?.subject || DEFAULT_EMAIL_SUBJECT,
+    personalNote: overrides?.personalNote || DEFAULT_EMAIL_PERSONAL_NOTE,
+    deadline: overrides?.deadline || getDefaultEmailDeadline(),
+    supportName: overrides?.supportName ?? DEFAULT_EMAIL_SUPPORT_NAME,
+    supportInfo: overrides?.supportInfo ?? DEFAULT_EMAIL_SUPPORT_INFO,
   }
 }

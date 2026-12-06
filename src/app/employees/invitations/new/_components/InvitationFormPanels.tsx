@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Briefcase, Calendar, ChevronDown, ChevronUp, Landmark, Mail, MapPin, Phone, User, Wallet } from 'lucide-react'
+import { Briefcase, Calendar, ChevronDown, ChevronUp, Landmark, Mail, MapPin, Phone, User, Wallet, X } from 'lucide-react'
 import { mockPositions, type Store } from '@/lib/mock-data'
 import { ROLE_OPTIONS } from './invitation-constants'
 import {
@@ -12,6 +12,7 @@ import {
   getActiveBaseSalary,
   sanitizeNumericInput,
 } from './invitation-salary'
+import type { SupportContact } from './invitation-support-history'
 import type {
   InvitationEmailConfig,
   InvitationFormData,
@@ -23,8 +24,12 @@ interface InvitationFormPanelsProps {
   form: InvitationFormData
   errors: InvitationFormErrors
   emailConfig: InvitationEmailConfig
+  recentSupportContacts?: SupportContact[]
+  currentUserContact?: SupportContact | null
   onUpdate: (key: keyof InvitationFormData, value: string | boolean) => void
   onEmailConfigChange: (key: keyof InvitationEmailConfig, value: string) => void
+  onSelectSupportContact?: (contact: SupportContact) => void
+  onRemoveSupportContact?: (contact: SupportContact) => void
 }
 
 const DEPARTMENT_OPTIONS = [
@@ -66,8 +71,12 @@ export function InvitationFormPanels({
   form,
   errors,
   emailConfig,
+  recentSupportContacts = [],
+  currentUserContact = null,
   onUpdate,
   onEmailConfigChange,
+  onSelectSupportContact,
+  onRemoveSupportContact,
 }: InvitationFormPanelsProps) {
   const [isEmailConfigOpen, setIsEmailConfigOpen] = useState(false)
 
@@ -560,7 +569,11 @@ export function InvitationFormPanels({
             <p className="mt-0.5 truncate text-[11px] text-gray-500">
               Hạn hoàn tất: <span className="font-mono font-medium text-gray-700">{emailConfig.deadline || 'Chưa đặt'}</span>
               {' · '}
-              Hỗ trợ: <span className="font-medium text-gray-700">{emailConfig.supportName || 'HR Dept'}</span>
+              Hỗ trợ:{' '}
+              <span className="font-medium text-gray-700">
+                {emailConfig.supportName || 'Chưa đặt'}
+                {emailConfig.supportInfo ? ` (${emailConfig.supportInfo})` : ''}
+              </span>
             </p>
           </div>
           <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-100">
@@ -621,7 +634,7 @@ export function InvitationFormPanels({
                   type="text"
                   value={emailConfig.supportName}
                   onChange={(event) => onEmailConfigChange('supportName', event.target.value)}
-                  placeholder="Ví dụ: Hoàng Thị Yến"
+                  placeholder="Nhập tên người hỗ trợ"
                   className={getInputClass()}
                 />
               </div>
@@ -632,11 +645,70 @@ export function InvitationFormPanels({
                   type="text"
                   value={emailConfig.supportInfo}
                   onChange={(event) => onEmailConfigChange('supportInfo', event.target.value)}
-                  placeholder="SĐT / Email hỗ trợ"
+                  placeholder="Nhập SĐT hoặc email liên hệ"
                   className={getInputClass()}
                 />
               </div>
             </div>
+
+            {(currentUserContact || recentSupportContacts.length > 0) && (
+              <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-gray-100 bg-gray-50/70 px-2.5 py-2">
+                <span className="text-[11px] font-semibold text-gray-500">Chọn nhanh:</span>
+                {currentUserContact && (
+                  <button
+                    type="button"
+                    onClick={() => onSelectSupportContact?.(currentUserContact)}
+                    className={`rounded-lg border px-2 py-1 text-[11px] font-semibold transition-colors ${
+                      emailConfig.supportName.trim().toLowerCase() === currentUserContact.name.toLowerCase() &&
+                      emailConfig.supportInfo.trim().toLowerCase() === currentUserContact.info.toLowerCase()
+                        ? 'border-[#2F6FA8] bg-[#2F6FA8] text-white'
+                        : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-100'
+                    }`}
+                  >
+                    Dùng thông tin của tôi
+                  </button>
+                )}
+
+                {recentSupportContacts.map((contact) => {
+                  const isActive =
+                    emailConfig.supportName.trim().toLowerCase() === contact.name.toLowerCase() &&
+                    emailConfig.supportInfo.trim().toLowerCase() === contact.info.toLowerCase()
+
+                  return (
+                    <div
+                      key={`${contact.name}-${contact.info}`}
+                      className={`inline-flex items-center overflow-hidden rounded-lg border text-[11px] transition-colors ${
+                        isActive
+                          ? 'border-[#2F6FA8] bg-blue-50 text-[#001D3D]'
+                          : 'border-gray-200 bg-white text-gray-700'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => onSelectSupportContact?.(contact)}
+                        className="px-2 py-1 font-medium hover:bg-gray-100/70"
+                        title={contact.info ? `${contact.name} · ${contact.info}` : contact.name}
+                      >
+                        <span className="font-semibold">{contact.name || contact.info}</span>
+                        {contact.name && contact.info ? (
+                          <span className="ml-1 text-gray-500">· {contact.info}</span>
+                        ) : null}
+                      </button>
+                      {onRemoveSupportContact && (
+                        <button
+                          type="button"
+                          aria-label={`Xóa ${contact.name || contact.info} khỏi danh sách gần đây`}
+                          onClick={() => onRemoveSupportContact(contact)}
+                          className="border-l border-gray-200/80 px-1.5 py-1 text-gray-400 hover:bg-rose-50 hover:text-rose-600"
+                        >
+                          <X size={11} />
+                        </button>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+            )}
           </div>
         )}
       </section>
