@@ -1,6 +1,10 @@
 import nodemailer from 'nodemailer'
 import type { EmployeeInvitation } from '@/lib/mock-data-employee-ext'
 import { mockPositions, mockStores } from '@/lib/mock-data'
+import {
+  formatProbationSalarySummary,
+  formatVnd,
+} from '@/app/employees/invitations/new/_components/invitation-salary'
 import { getSmtpEmailConfig, validateSmtpEmailConfig } from './email-config'
 
 export interface SendInvitationEmailInput {
@@ -12,7 +16,7 @@ export interface SendInvitationEmailInput {
   fallbackAppBaseUrl?: string
   invitation: Pick<
     EmployeeInvitation,
-    'id' | 'full_name' | 'email' | 'store_id' | 'position_id' | 'email_subject' | 'email_personal_note' | 'email_deadline' | 'email_support_name' | 'email_support_info' | 'hire_date' | 'department_name' | 'employee_type' | 'job_level' | 'official_salary' | 'kpi_salary' | 'is_probationary' | 'probation_end_date' | 'probation_salary_value'
+    'id' | 'full_name' | 'email' | 'store_id' | 'position_id' | 'email_subject' | 'email_personal_note' | 'email_deadline' | 'email_support_name' | 'email_support_info' | 'hire_date' | 'department_name' | 'employee_type' | 'job_level' | 'official_salary' | 'kpi_salary' | 'is_probationary' | 'probation_end_date' | 'probation_salary_mode' | 'probation_salary_value'
   >
 }
 
@@ -42,9 +46,9 @@ function buildFormUrl(appBaseUrl: string, token: string) {
 
 function formatSalaryLine(invitation: SendInvitationEmailInput['invitation'] & { hourly_rate?: number }) {
   if (invitation.employee_type === 'part_time') {
-    return `Lương theo giờ: ${(invitation.hourly_rate || 0).toLocaleString('vi-VN')} đ/giờ`
+    return `Lương theo giờ: ${formatVnd(invitation.hourly_rate)}/giờ`
   }
-  return `Lương tháng: ${(invitation.official_salary || 0).toLocaleString('vi-VN')} đ`
+  return `Lương tháng: ${formatVnd(invitation.official_salary)}`
 }
 
 function formatEmployeeType(type?: string) {
@@ -58,6 +62,15 @@ function buildInvitationEmailHtml(invitation: SendInvitationEmailInput['invitati
   const positionLabel = mockPositions.find((position) => position.id === invitation.position_id)?.name || invitation.position_id
   const shareUrl = buildFormUrl(appBaseUrl, token)
   const expiryLine = expiresAt ? `<div><strong>Link dùng được đến:</strong> ${new Date(expiresAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}</div>` : ''
+  const probationSummary = formatProbationSalarySummary({
+    is_probationary: invitation.is_probationary,
+    employee_type: invitation.employee_type,
+    official_salary: invitation.official_salary,
+    hourly_rate: invitation.hourly_rate,
+    probation_salary_mode: invitation.probation_salary_mode,
+    probation_salary_value: invitation.probation_salary_value,
+    probation_end_date: invitation.probation_end_date,
+  })
 
   return `
     <div style="font-family: Arial, sans-serif; background:#f8fafc; padding:24px; color:#1f2937;">
@@ -76,8 +89,8 @@ function buildInvitationEmailHtml(invitation: SendInvitationEmailInput['invitati
             <div><strong>Ngày gia nhập:</strong> ${invitation.hire_date || 'Chưa thiết lập'}</div>
             <div><strong>Hình thức:</strong> ${formatEmployeeType(invitation.employee_type)}</div>
             <div><strong>${formatSalaryLine(invitation).split(': ')[0]}:</strong> ${formatSalaryLine(invitation).split(': ')[1]}</div>
-            <div><strong>Lương KPI:</strong> ${(invitation.kpi_salary || 0).toLocaleString('vi-VN')} đ</div>
-            <div><strong>Thử việc:</strong> ${invitation.is_probationary ? `Có, đến ${invitation.probation_end_date || 'chưa thiết lập'} · ${(invitation.probation_salary_value || 0).toLocaleString('vi-VN')} đ` : 'Không áp dụng'}</div>
+            <div><strong>Lương KPI:</strong> ${formatVnd(invitation.kpi_salary)}</div>
+            <div><strong>Thử việc:</strong> ${probationSummary}</div>
             <div><strong>Hạn hoàn tất hồ sơ:</strong> ${invitation.email_deadline || 'Chưa thiết lập'}</div>
             ${expiryLine}
           </div>
@@ -119,6 +132,15 @@ export async function sendInvitationEmail(input: SendInvitationEmailInput & { in
     },
   })
 
+  const probationSummary = formatProbationSalarySummary({
+    is_probationary: input.invitation.is_probationary,
+    employee_type: input.invitation.employee_type,
+    official_salary: input.invitation.official_salary,
+    hourly_rate: input.invitation.hourly_rate,
+    probation_salary_mode: input.invitation.probation_salary_mode,
+    probation_salary_value: input.invitation.probation_salary_value,
+    probation_end_date: input.invitation.probation_end_date,
+  })
   const html = buildInvitationEmailHtml(input.invitation, config.appBaseUrl, input.token, input.expiresAt, input.storeName)
   const text = [
     `Kính gửi ${input.invitation.full_name || 'Ứng viên'},`,
@@ -131,8 +153,8 @@ export async function sendInvitationEmail(input: SendInvitationEmailInput & { in
     `Ngày gia nhập: ${input.invitation.hire_date || 'Chưa thiết lập'}`,
     `Hình thức: ${formatEmployeeType(input.invitation.employee_type)}`,
     formatSalaryLine(input.invitation),
-    `Lương KPI: ${(input.invitation.kpi_salary || 0).toLocaleString('vi-VN')} đ`,
-    `Thử việc: ${input.invitation.is_probationary ? `Có, đến ${input.invitation.probation_end_date || 'chưa thiết lập'} · ${(input.invitation.probation_salary_value || 0).toLocaleString('vi-VN')} đ` : 'Không áp dụng'}`,
+    `Lương KPI: ${formatVnd(input.invitation.kpi_salary)}`,
+    `Thử việc: ${probationSummary}`,
     `Hạn hoàn tất hồ sơ: ${input.invitation.email_deadline || 'Chưa thiết lập'}`,
     '',
     `Link hoàn tất hồ sơ: ${buildFormUrl(config.appBaseUrl, input.token)}`,

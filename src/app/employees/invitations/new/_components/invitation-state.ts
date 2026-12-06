@@ -5,6 +5,7 @@ import {
   DEFAULT_EMAIL_SUPPORT_NAME,
   getDefaultEmailDeadline,
 } from './invitation-constants'
+import { DEFAULT_PROBATION_PERCENT } from './invitation-salary'
 import type { InvitationEmailConfig, InvitationFormData } from './invitation-types'
 
 function addDays(dateStr: string, days: number) {
@@ -32,7 +33,7 @@ export const INITIAL_FORM: InvitationFormData = {
   probation_policy: 'time_based',
   probation_end_date: addDays(today, 60),
   probation_salary_mode: 'percent_of_official',
-  probation_salary_value: '',
+  probation_salary_value: DEFAULT_PROBATION_PERCENT,
   auto_complete_probation: false,
   role: 'employee',
   notes: '',

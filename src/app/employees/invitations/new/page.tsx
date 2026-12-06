@@ -1,24 +1,34 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, Eye, FileText, Save, Send } from 'lucide-react'
+import { AlertCircle, ArrowLeft, Check, ChevronRight, Eye, ListChecks, Save, Send, Sparkles } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import AppShell from '@/components/layout/AppShell'
+import { storeOptionsWithCurrent, useStores } from '@/hooks/useStores'
+import { canRoleManageInvitations, type InvitationSettings } from '@/lib/invitations/invitation-settings'
+import { mockPositions } from '@/lib/mock-data'
+import type { ProbationSalaryMode } from '@/lib/mock-data-employee-ext'
 import {
   createServerInvitation,
   fetchInvitationSettings,
   sendServerInvitationEmail,
   syncInvitationsFromServer,
 } from '@/lib/services/employees/invitation-server-client'
-import { canRoleManageInvitations, type InvitationSettings } from '@/lib/invitations/invitation-settings'
 import { useAuthStore } from '@/store/auth-store'
-import { mockPositions } from '@/lib/mock-data'
-import { useStores } from '@/hooks/useStores'
 import { INVITATION_COPY } from './_components/invitation-copy'
 import { InvitationEmailPreview } from './_components/InvitationEmailPreview'
 import { InvitationFormPanels } from './_components/InvitationFormPanels'
-import { InvitationSuccessView } from './_components/InvitationSuccessView'
+import {
+  convertProbationValueOnModeChange,
+  DEFAULT_PROBATION_PERCENT,
+  formatProbationSalarySummary,
+  formatSalaryWithUnit,
+  formatStoreDisplayName,
+  getActiveBaseSalary,
+  sanitizeNumericInput,
+} from './_components/invitation-salary'
 import { createInitialEmailConfig, INITIAL_FORM } from './_components/invitation-state'
+import { InvitationSuccessView } from './_components/InvitationSuccessView'
 import type {
   CreatedInvitationState,
   InvitationEmailConfig,
@@ -32,15 +42,15 @@ const INVITATION_PRESETS = [
     id: 'barista_fulltime',
     label: 'Barista full-time',
     position_id: 'pos-001',
-    employee_type: 'full_time',
+    employee_type: 'full_time' as const,
     role: 'employee',
     is_probationary: true,
   },
   {
     id: 'cashier_parttime',
     label: 'Thu ngân part-time',
-    position_id: 'pos-003',
-    employee_type: 'part_time',
+    position_id: 'pos-002',
+    employee_type: 'part_time' as const,
     role: 'employee',
     is_probationary: true,
   },
@@ -48,39 +58,41 @@ const INVITATION_PRESETS = [
     id: 'shift_leader',
     label: 'Trưởng ca',
     position_id: 'pos-004',
-    employee_type: 'full_time',
+    employee_type: 'full_time' as const,
     role: 'shift_leader',
     is_probationary: false,
   },
 ] as const
 
-const STEP_ITEMS = [
-  { step: 1, title: 'Chọn preset', hint: 'Vị trí và cửa hàng' },
-  { step: 2, title: 'Nhập offer', hint: 'Thông tin và email' },
-  { step: 3, title: 'Kiểm tra gửi', hint: 'Checklist sẵn sàng' },
-] as const
-
 export default function NewInvitationPage() {
   const { user, isAuthenticated, hasHydrated } = useAuthStore()
-  const { allStores } = useStores()
+  const { stores, allStores } = useStores()
   const router = useRouter()
-  const [currentStep, setCurrentStep] = useState(1)
   const [selectedPreset, setSelectedPreset] = useState<string>('')
   const [form, setForm] = useState<InvitationFormData>(INITIAL_FORM)
   const [emailConfig, setEmailConfig] = useState<InvitationEmailConfig>(() => createInitialEmailConfig())
   const [errors, setErrors] = useState<InvitationFormErrors>({})
   const [saving, setSaving] = useState(false)
   const [createdInvitation, setCreatedInvitation] = useState<CreatedInvitationState | null>(null)
-  const [previewPulse, setPreviewPulse] = useState(0)
   const [settings, setSettings] = useState<InvitationSettings | null>(null)
   const [submitError, setSubmitError] = useState('')
+  const [rightTab, setRightTab] = useState<'preview' | 'summary'>('preview')
+
+  const selectableStores = useMemo(
+    () => storeOptionsWithCurrent(stores, allStores, form.store_id),
+    [stores, allStores, form.store_id],
+  )
 
   const getDefaultDepartment = (positionId: string) => {
     const position = mockPositions.find((item) => item.id === positionId)
     if (!position) return ''
-    if (position.level >= 4) return 'Quản lý cửa hàng'
-    if (position.level === 3) return 'Quản lý cửa hàng'
+    if (position.level >= 3) return 'Quản lý cửa hàng'
     return 'Vận hành cửa hàng'
+  }
+
+  const getDefaultSalary = (positionId: string) => {
+    const position = mockPositions.find((item) => item.id === positionId)
+    return position?.base_salary?.toString() || ''
   }
 
   const getDefaultProbationEndDate = (hireDate: string) => {
@@ -109,25 +121,40 @@ export default function NewInvitationPage() {
   }, [hasHydrated, isAuthenticated])
 
   const readinessChecks = useMemo(() => {
+    const officialNum = Number(sanitizeNumericInput(form.official_salary || '') || 0)
+    const hourlyNum = Number(sanitizeNumericInput(form.hourly_rate || '') || 0)
     return [
       { label: 'Có tên ứng viên', done: Boolean(form.full_name.trim()) },
       { label: 'Có email liên hệ', done: Boolean(form.email.trim()) },
       { label: 'Có chi nhánh và vị trí', done: Boolean(form.store_id && form.position_id) },
-      { label: 'Đã chọn Part-time/Full-time và nhập lương', done: form.employee_type === 'part_time' ? Number(form.hourly_rate || 0) > 0 : form.employee_type === 'full_time' && Number(form.official_salary || 0) > 0 },
+      {
+        label: 'Đã chọn Part-time/Full-time và nhập lương',
+        done: form.employee_type === 'part_time' ? hourlyNum > 0 : form.employee_type === 'full_time' && officialNum > 0,
+      },
       { label: 'Đã đặt ngày vào làm', done: Boolean(form.hire_date) },
       { label: 'Nội dung email hoàn chỉnh', done: Boolean(emailConfig.subject.trim() && emailConfig.deadline.trim()) },
     ]
-  }, [emailConfig.deadline, emailConfig.subject, form.email, form.full_name, form.employee_type, form.hire_date, form.hourly_rate, form.official_salary, form.position_id, form.store_id])
+  }, [
+    emailConfig.deadline,
+    emailConfig.subject,
+    form.email,
+    form.employee_type,
+    form.full_name,
+    form.hire_date,
+    form.hourly_rate,
+    form.official_salary,
+    form.position_id,
+    form.store_id,
+  ])
 
-  const readinessPercent = Math.round((readinessChecks.filter((item) => item.done).length / readinessChecks.length) * 100)
   const completedChecks = readinessChecks.filter((item) => item.done).length
-  const currentStepMeta = STEP_ITEMS.find((item) => item.step === currentStep)
+  const readinessPercent = Math.round((completedChecks / readinessChecks.length) * 100)
 
   if (!hasHydrated || !isAuthenticated || !user) {
     return (
       <AppShell title={INVITATION_COPY.pageTitle}>
         <div className="flex items-center justify-center min-h-[50vh]">
-          <div className="animate-spin rounded-full h-8 w-8 border-2 border-primary-500 border-t-transparent" />
+          <div className="animate-spin rounded-full h-8 w-8 border-2 border-[#2F6FA8] border-t-transparent" />
         </div>
       </AppShell>
     )
@@ -154,6 +181,28 @@ export default function NewInvitationPage() {
       if (key === 'position_id') {
         const positionId = String(value)
         next.department_name = current.department_name || getDefaultDepartment(positionId)
+        if (current.employee_type === 'full_time' && !current.official_salary) {
+          next.official_salary = getDefaultSalary(positionId)
+        }
+      }
+
+      if (key === 'employee_type') {
+        const nextType = String(value)
+        if (nextType === 'full_time' && !current.official_salary && current.position_id) {
+          next.official_salary = getDefaultSalary(current.position_id)
+        }
+        if (next.probation_salary_mode === 'percent_of_official' && !next.probation_salary_value) {
+          next.probation_salary_value = DEFAULT_PROBATION_PERCENT
+        }
+      }
+
+      if (key === 'probation_salary_mode') {
+        const nextMode = value as ProbationSalaryMode
+        next.probation_salary_value = convertProbationValueOnModeChange(
+          getActiveBaseSalary(current),
+          nextMode,
+          current.probation_salary_value,
+        )
       }
 
       if (key === 'hire_date') {
@@ -179,55 +228,78 @@ export default function NewInvitationPage() {
 
     setSelectedPreset(presetId)
     setForm((current) => {
-      const next = {
+      const defaultSalary = preset.employee_type === 'full_time' ? getDefaultSalary(preset.position_id) : ''
+      const nextProbationValue =
+        current.probation_salary_mode === 'percent_of_official'
+          ? DEFAULT_PROBATION_PERCENT
+          : preset.employee_type === 'full_time'
+            ? String(Math.round(Number(defaultSalary || 0) * 0.85))
+            : current.hourly_rate
+              ? String(Math.round(Number(sanitizeNumericInput(current.hourly_rate)) * 0.85))
+              : ''
+
+      const next: InvitationFormData = {
         ...current,
         // Mẫu nhanh chỉ điền vị trí/loại hình; chi nhánh giữ theo lựa chọn hiện tại
         position_id: preset.position_id,
         employee_type: preset.employee_type,
         role: preset.role,
         is_probationary: preset.is_probationary,
+        department_name: getDefaultDepartment(preset.position_id),
+        official_salary: preset.employee_type === 'full_time' ? (current.official_salary || defaultSalary) : current.official_salary,
+        probation_salary_value: nextProbationValue,
       }
 
-      next.department_name = getDefaultDepartment(preset.position_id)
       if (current.hire_date) {
         next.probation_end_date = getDefaultProbationEndDate(current.hire_date)
       }
 
       return next
     })
+    setErrors({})
   }
 
-  const buildInvitationPayload = () => ({
-    full_name: form.full_name.trim(),
-    email: form.email.trim(),
-    phone: form.phone.trim(),
-    hire_date: form.hire_date,
-    store_id: form.store_id,
-    position_id: form.position_id,
-    department_name: form.department_name.trim(),
-    employee_type: form.employee_type || undefined,
-    job_level: form.job_level,
-    official_salary: form.employee_type === 'full_time' ? Number(form.official_salary) : undefined,
-    hourly_rate: form.employee_type === 'part_time' ? Number(form.hourly_rate) : undefined,
-    kpi_salary: Number(form.kpi_salary || 0),
-    is_probationary: form.is_probationary,
-    probation_policy: form.probation_policy,
-    probation_end_date: form.probation_end_date,
-    probation_salary_mode: form.probation_salary_mode,
-    probation_salary_value: Number(form.probation_salary_value || 0),
-    auto_complete_probation: form.auto_complete_probation,
-    role: form.role,
-    notes: form.notes.trim() || undefined,
-    email_subject: emailConfig.subject,
-    email_personal_note: emailConfig.personalNote,
-    email_deadline: emailConfig.deadline,
-    email_support_name: emailConfig.supportName,
-    email_support_info: emailConfig.supportInfo,
-  })
+  const buildInvitationPayload = () => {
+    const officialNum = Number(sanitizeNumericInput(form.official_salary || '') || 0)
+    const hourlyNum = Number(sanitizeNumericInput(form.hourly_rate || '') || 0)
+    const kpiNum = Number(sanitizeNumericInput(form.kpi_salary || '') || 0)
+    const probationNum = Number(sanitizeNumericInput(form.probation_salary_value || '') || 0)
+
+    return {
+      full_name: form.full_name.trim(),
+      email: form.email.trim(),
+      phone: form.phone.trim(),
+      hire_date: form.hire_date,
+      store_id: form.store_id,
+      position_id: form.position_id,
+      department_name: form.department_name.trim(),
+      employee_type: form.employee_type || undefined,
+      job_level: form.job_level,
+      official_salary: form.employee_type === 'full_time' ? officialNum : undefined,
+      hourly_rate: form.employee_type === 'part_time' ? hourlyNum : undefined,
+      kpi_salary: kpiNum,
+      is_probationary: form.is_probationary,
+      probation_policy: form.probation_policy,
+      probation_end_date: form.probation_end_date,
+      probation_salary_mode: form.probation_salary_mode,
+      probation_salary_value: probationNum,
+      auto_complete_probation: form.auto_complete_probation,
+      role: form.role,
+      notes: form.notes.trim() || undefined,
+      email_subject: emailConfig.subject,
+      email_personal_note: emailConfig.personalNote,
+      email_deadline: emailConfig.deadline,
+      email_support_name: emailConfig.supportName,
+      email_support_info: emailConfig.supportInfo,
+    }
+  }
 
   const validateCurrentForm = () => {
     const nextErrors = validateInvitationForm(form)
     setErrors(nextErrors)
+    if (Object.keys(nextErrors).length > 0) {
+      setRightTab('summary')
+    }
     return Object.keys(nextErrors).length === 0
   }
 
@@ -284,25 +356,20 @@ export default function NewInvitationPage() {
     })
   }
 
-  const handlePreviewOnly = () => {
-    validateCurrentForm()
-    setPreviewPulse((current) => current + 1)
-    setCurrentStep(3)
-  }
-
   const handleCreateAnother = () => {
     setForm(INITIAL_FORM)
     setEmailConfig(createInitialEmailConfig())
     setErrors({})
     setCreatedInvitation(null)
     setSubmitError('')
-    setCurrentStep(1)
     setSelectedPreset('')
+    setRightTab('preview')
   }
 
   if (createdInvitation) {
     return (
       <InvitationSuccessView
+        stores={allStores}
         createdInvitation={createdInvitation}
         form={form}
         onBack={() => router.back()}
@@ -312,132 +379,134 @@ export default function NewInvitationPage() {
     )
   }
 
+  const selectedStoreObj = allStores.find((store) => store.id === form.store_id)
+  const selectedStoreLabel = selectedStoreObj ? formatStoreDisplayName(selectedStoreObj.name) : 'Chưa chọn'
+  const selectedPositionLabel = mockPositions.find((position) => position.id === form.position_id)?.name || 'Chưa chọn'
+  const baseSalary = getActiveBaseSalary(form)
+  const probationSummary = formatProbationSalarySummary({
+    is_probationary: form.is_probationary,
+    employee_type: form.employee_type,
+    official_salary: form.official_salary,
+    hourly_rate: form.hourly_rate,
+    probation_salary_mode: form.probation_salary_mode,
+    probation_salary_value: form.probation_salary_value,
+    probation_end_date: form.probation_end_date,
+  })
+
   return (
     <AppShell>
-      <div className="animate-fade-in space-y-4 pb-20">
-        <button
-          type="button"
-          onClick={() => router.push('/employees/invitations')}
-          className="inline-flex items-center gap-1 text-sm font-semibold text-primary-600 transition-colors hover:text-primary-700"
-        >
-          <ArrowLeft size={16} />
-          Danh sách lời mời
-        </button>
+      <div className="animate-fade-in w-full max-w-none space-y-3 pb-10">
+        {/* Sticky compact Executive Header */}
+        <header className="sticky top-0 z-20 rounded-2xl border border-gray-100 bg-white px-4 py-2.5 shadow-2xs">
+          <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => router.push('/employees/invitations')}
+                className="inline-flex h-8 items-center gap-1 rounded-lg border border-gray-200 bg-gray-50 px-2.5 text-xs font-semibold text-gray-700 transition-colors hover:bg-gray-100"
+              >
+                <ArrowLeft size={14} />
+                Danh sách
+              </button>
 
-        <section className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm">
-          <div className="grid gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(320px,0.95fr)]">
-            <div className="space-y-4">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary-600">Mời nhân sự</p>
-                <h1 className="mt-1 text-2xl font-bold text-dark-700 font-['Poppins']">Tạo lời mời nhân sự</h1>
-                <p className="mt-1 max-w-3xl text-sm text-gray-500">
-                  Đi theo đúng 3 bước để chốt preset, hoàn thiện offer và kiểm tra độ sẵn sàng trước khi gửi email cho ứng viên.
-                </p>
+              <div className="flex items-center gap-1 text-xs text-gray-400">
+                <span>Lời mời</span>
+                <ChevronRight size={12} />
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-3">
-                <div className="rounded-2xl border border-primary-100 bg-primary-50 px-4 py-4">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-primary-700">Độ sẵn sàng</p>
-                  <p className="mt-2 text-3xl font-bold text-slate-900">{readinessPercent}%</p>
-                  <p className="mt-1 text-sm text-slate-600">Tỷ lệ hoàn thiện theo checklist trước khi gửi.</p>
-                </div>
-                <div className="rounded-2xl border border-emerald-100 bg-emerald-50 px-4 py-4">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">Đã đủ mục</p>
-                  <p className="mt-2 text-3xl font-bold text-slate-900">{completedChecks}/{readinessChecks.length}</p>
-                  <p className="mt-1 text-sm text-slate-600">Số điểm đã hoàn tất trong toàn bộ checklist.</p>
-                </div>
-                <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">Bước đang làm</p>
-                  <p className="mt-2 text-3xl font-bold text-slate-900">{currentStep}/3</p>
-                  <p className="mt-1 text-sm text-slate-600">{currentStepMeta?.title}</p>
-                </div>
-              </div>
+              <h1 className="text-lg font-bold tracking-tight text-[#001D3D]">Tạo lời mời nhân sự</h1>
+
+              <span
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-bold tabular-nums ${
+                  completedChecks === readinessChecks.length
+                    ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                    : 'border-amber-200 bg-amber-50 text-amber-800'
+                }`}
+              >
+                {completedChecks}/{readinessChecks.length} · {readinessPercent}%
+              </span>
             </div>
 
-            <div className="rounded-2xl border border-gray-100 bg-slate-50 p-4">
-              <div className="inline-flex w-fit items-center gap-2 rounded-xl border border-primary-100 bg-primary-50 px-3 py-2 text-sm font-semibold text-primary-700">
-                <FileText size={16} />
-                Form online có kiểm soát
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="hidden xl:flex items-center gap-1 rounded-xl border border-gray-200 bg-gray-50/80 p-1">
+                <span className="inline-flex items-center gap-1 px-2 text-[11px] font-semibold text-gray-500">
+                  <Sparkles size={12} className="text-[#2F6FA8]" />
+                  Mẫu nhanh:
+                </span>
+                {INVITATION_PRESETS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => applyPreset(preset.id)}
+                    className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
+                      selectedPreset === preset.id
+                        ? 'bg-[#2F6FA8] text-white shadow-2xs'
+                        : 'text-gray-700 hover:bg-white'
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
               </div>
 
-              <div className="mt-4 space-y-2">
-                <button
-                  type="submit"
-                  form="new-invitation-form"
-                  disabled={saving}
-                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary-500 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary-600 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {saving ? (
-                    <>
-                      <span className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                      {INVITATION_COPY.savingLabel}
-                    </>
-                  ) : (
-                    <>
-                      <Send size={18} />
-                      {INVITATION_COPY.submitLabel}
-                    </>
-                  )}
-                </button>
+              <button
+                type="button"
+                onClick={() => void handleSaveDraft()}
+                disabled={saving}
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3.5 text-xs font-bold text-gray-700 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Save size={14} />
+                Lưu nháp
+              </button>
 
-                {submitError ? (
-                  <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-                    {submitError}
-                  </p>
-                ) : null}
-
-                <div className="grid gap-2 sm:grid-cols-2">
-                  <button
-                    type="button"
-                    onClick={() => void handleSaveDraft()}
-                    disabled={saving}
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 text-sm font-semibold text-gray-700 transition-colors hover:bg-vanilla-50 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    <Save size={18} />
-                    Lưu nháp
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handlePreviewOnly}
-                    disabled={saving}
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-warning-200 bg-warning-50 px-4 text-sm font-semibold text-warning-700 transition-colors hover:bg-warning-100 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    <Eye size={18} />
-                    Xem trước
-                  </button>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => router.push('/employees/invitations')}
-                  className="inline-flex h-11 w-full items-center justify-center rounded-xl border border-gray-200 bg-white px-4 text-sm font-semibold text-gray-600 transition-colors hover:bg-primary-50"
-                >
-                  {INVITATION_COPY.cancelLabel}
-                </button>
-              </div>
+              <button
+                type="submit"
+                form="new-invitation-form"
+                disabled={saving}
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-[#2F6FA8] px-4 text-xs font-bold text-white shadow-2xs transition-colors hover:bg-[#1D3E61] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {saving ? (
+                  <>
+                    <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                    {INVITATION_COPY.savingLabel}
+                  </>
+                ) : (
+                  <>
+                    <Send size={14} />
+                    {INVITATION_COPY.submitLabel}
+                  </>
+                )}
+              </button>
             </div>
           </div>
-        </section>
 
-        <div className="grid gap-3 md:grid-cols-3">
-          {STEP_ITEMS.map((item) => (
-            <button
-              key={item.step}
-              type="button"
-              onClick={() => setCurrentStep(item.step)}
-              className={`rounded-2xl border px-4 py-4 text-left transition-colors ${
-                currentStep === item.step
-                  ? 'border-primary-200 bg-primary-50'
-                  : 'border-gray-100 bg-white'
-              }`}
-            >
-              <p className="text-xs font-bold uppercase tracking-wide text-gray-500">Bước {item.step}</p>
-              <p className="mt-1 font-semibold text-gray-900">{item.title}</p>
-              <p className="mt-1 text-sm text-gray-500">{item.hint}</p>
-            </button>
-          ))}
-        </div>
+          <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-gray-100 pt-2 xl:hidden">
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-gray-500">
+              <Sparkles size={12} className="text-[#2F6FA8]" />
+              Mẫu nhanh:
+            </span>
+            {INVITATION_PRESETS.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => applyPreset(preset.id)}
+                className={`rounded-lg border px-2.5 py-0.5 text-xs font-semibold transition-colors ${
+                  selectedPreset === preset.id
+                    ? 'border-[#2F6FA8] bg-[#2F6FA8] text-white'
+                    : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100'
+                }`}
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+        </header>
+
+        {submitError && (
+          <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-800">
+            {submitError}
+          </div>
+        )}
 
         <form
           id="new-invitation-form"
@@ -446,95 +515,142 @@ export default function NewInvitationPage() {
             void handleSaveAndSend()
           }}
         >
-          <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
-            <div className="min-w-0 space-y-4">
-              <section className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-bold text-gray-900">Preset nhanh theo vị trí</p>
-                    <p className="text-xs text-gray-500">Dùng preset để đổ nhanh cửa hàng, vị trí, loại nhân viên và thử việc.</p>
-                  </div>
-                  <span className="rounded-full bg-primary-50 px-3 py-1 text-xs font-semibold text-primary-700">
-                    Sẵn sàng {readinessPercent}%
-                  </span>
-                </div>
-
-                <div className="mt-4 grid gap-3 lg:grid-cols-3">
-                  {INVITATION_PRESETS.map((preset) => (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      onClick={() => applyPreset(preset.id)}
-                      className={`rounded-2xl border px-4 py-4 text-left transition-colors ${
-                        selectedPreset === preset.id
-                          ? 'border-primary-200 bg-primary-50'
-                          : 'border-gray-100 bg-vanilla-50 hover:bg-primary-50'
-                      }`}
-                    >
-                      <p className="font-semibold text-gray-900">{preset.label}</p>
-                      <p className="mt-1 text-sm text-gray-500">
-                        {mockPositions.find((position) => position.id === preset.position_id)?.name || preset.position_id}
-                      </p>
-                    </button>
-                  ))}
-                </div>
-              </section>
-
+          <div className="grid grid-cols-1 items-start gap-3.5 lg:grid-cols-[minmax(0,1.35fr)_400px] xl:grid-cols-[minmax(0,1.45fr)_430px]">
+            <div className="min-w-0">
               <InvitationFormPanels
+                stores={selectableStores}
                 form={form}
                 errors={errors}
                 emailConfig={emailConfig}
                 onUpdate={updateForm}
                 onEmailConfigChange={updateEmailConfig}
               />
+            </div>
 
-              <section className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-bold text-gray-900">Checklist trước khi gửi</p>
-                    <p className="text-xs text-gray-500">Giảm trường hợp gửi lời mời khi offer chưa đủ thông tin.</p>
+            <aside className="min-w-0 space-y-2.5 lg:sticky lg:top-[68px] lg:self-start">
+              {/* Compact live summary strip + tab switcher */}
+              <div className="rounded-2xl border border-gray-100 bg-white p-3 shadow-2xs space-y-2.5">
+                <div className="grid grid-cols-3 gap-2 text-[11px]">
+                  <div className="rounded-lg bg-gray-50 px-2.5 py-1.5">
+                    <span className="block text-gray-500">Chi nhánh</span>
+                    <strong className="mt-0.5 block truncate text-gray-900">{selectedStoreLabel}</strong>
                   </div>
-                  <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
-                    {completedChecks}/{readinessChecks.length}
-                  </span>
+                  <div className="rounded-lg bg-gray-50 px-2.5 py-1.5">
+                    <span className="block text-gray-500">
+                      {form.employee_type === 'part_time' ? 'Lương giờ' : 'Lương tháng'}
+                    </span>
+                    <strong className="mt-0.5 block truncate font-mono tabular-nums font-bold text-[#001D3D]">
+                      {formatSalaryWithUnit(baseSalary, form.employee_type)}
+                    </strong>
+                  </div>
+                  <div className="rounded-lg bg-gray-50 px-2.5 py-1.5">
+                    <span className="block text-gray-500">Thử việc</span>
+                    <strong className="mt-0.5 block truncate font-mono tabular-nums font-bold text-[#2F6FA8]">
+                      {form.is_probationary
+                        ? form.probation_salary_mode === 'percent_of_official'
+                          ? `${form.probation_salary_value || 0}%`
+                          : formatSalaryWithUnit(form.probation_salary_value, form.employee_type)
+                        : 'Không'}
+                    </strong>
+                  </div>
                 </div>
 
-                <div className="mt-4 grid gap-2">
-                  {readinessChecks.map((item) => (
-                    <div key={item.label} className="flex items-center gap-3 rounded-xl bg-vanilla-50 px-3 py-3 text-sm">
-                      <span className={`inline-flex h-6 w-6 items-center justify-center rounded-full ${
-                        item.done ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'
-                      }`}>
-                        {item.done ? '✓' : '!'}
-                      </span>
-                      <span className={item.done ? 'text-gray-900' : 'text-gray-600'}>{item.label}</span>
+                <div className="grid grid-cols-2 gap-1 rounded-xl bg-gray-100 p-1">
+                  <button
+                    type="button"
+                    onClick={() => setRightTab('preview')}
+                    className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition-colors ${
+                      rightTab === 'preview'
+                        ? 'bg-white text-[#2F6FA8] shadow-2xs'
+                        : 'text-gray-600 hover:text-gray-900'
+                    }`}
+                  >
+                    <Eye size={13} />
+                    Xem trước email
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRightTab('summary')}
+                    className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition-colors ${
+                      rightTab === 'summary'
+                        ? 'bg-white text-[#2F6FA8] shadow-2xs'
+                        : 'text-gray-600 hover:text-gray-900'
+                    }`}
+                  >
+                    <ListChecks size={13} />
+                    Kiểm tra ({completedChecks}/{readinessChecks.length})
+                  </button>
+                </div>
+              </div>
+
+              {rightTab === 'preview' ? (
+                <InvitationEmailPreview stores={allStores} form={form} emailConfig={emailConfig} />
+              ) : (
+                <div className="rounded-2xl border border-gray-100 bg-white p-3.5 shadow-2xs space-y-3">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-[#001D3D]">Tóm tắt Offer</p>
+                    <div className="mt-2 space-y-1.5 text-xs text-gray-600">
+                      <div className="flex justify-between gap-2">
+                        <span>Ứng viên:</span>
+                        <strong className="text-gray-900">{form.full_name || 'Chưa nhập'}</strong>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <span>Chi nhánh · Vị trí:</span>
+                        <strong className="text-gray-900">{selectedStoreLabel} · {selectedPositionLabel}</strong>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <span>{form.employee_type === 'part_time' ? 'Lương theo giờ:' : 'Lương tháng:'}</span>
+                        <strong className="font-mono tabular-nums font-bold text-[#001D3D]">
+                          {formatSalaryWithUnit(baseSalary, form.employee_type)}
+                        </strong>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <span>Thử việc:</span>
+                        <strong className="text-right font-mono tabular-nums font-semibold text-gray-900">
+                          {probationSummary}
+                        </strong>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <span>Hạn phản hồi:</span>
+                        <strong className="font-mono tabular-nums text-gray-900">
+                          {emailConfig.deadline || 'Chưa đặt'}
+                        </strong>
+                      </div>
                     </div>
-                  ))}
-                </div>
-              </section>
-            </div>
-
-            <div key={previewPulse} className="min-w-0 space-y-4 xl:sticky xl:top-4 xl:min-w-[380px] xl:self-start">
-              <InvitationEmailPreview form={form} emailConfig={emailConfig} />
-              <section className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-bold text-gray-900">Tóm tắt offer</p>
-                    <p className="text-xs text-gray-500">Khối rà nhanh trước khi lưu nháp hoặc gửi email.</p>
                   </div>
-                  <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
-                    Bước {currentStep}
-                  </span>
+
+                  <div className="border-t border-gray-100 pt-3">
+                    <div className="flex items-center justify-between mb-2">
+                      <p className="text-xs font-bold uppercase tracking-wider text-[#001D3D]">
+                        Checklist sẵn sàng gửi
+                      </p>
+                      <span className="font-mono text-xs font-bold tabular-nums text-[#2F6FA8]">
+                        {readinessPercent}%
+                      </span>
+                    </div>
+                    <div className="space-y-1.5">
+                      {readinessChecks.map((item) => (
+                        <div
+                          key={item.label}
+                          className={`flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs ${
+                            item.done ? 'bg-emerald-50/70 text-gray-800' : 'bg-amber-50/70 text-amber-900'
+                          }`}
+                        >
+                          <span
+                            className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
+                              item.done ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'
+                            }`}
+                          >
+                            {item.done ? <Check size={12} /> : <AlertCircle size={12} />}
+                          </span>
+                          <span className="font-medium">{item.label}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                 </div>
-                <div className="mt-3 space-y-2 text-sm text-gray-600">
-                  <p>Ứng viên: <span className="font-semibold text-gray-900">{form.full_name || 'Chưa nhập'}</span></p>
-                  <p>Chi nhánh: <span className="font-semibold text-gray-900">{allStores.find((store) => store.id === form.store_id)?.name.replace('Homies Milk Tea - ', '') || 'Chưa chọn'}</span></p>
-                  <p>Vị trí: <span className="font-semibold text-gray-900">{mockPositions.find((position) => position.id === form.position_id)?.name || 'Chưa chọn'}</span></p>
-                  <p>Lương chính: <span className="font-semibold text-gray-900">{form.official_salary || '0'}</span></p>
-                  <p>Deadline phản hồi: <span className="font-semibold text-gray-900">{emailConfig.deadline || 'Chưa đặt'}</span></p>
-                </div>
-              </section>
-            </div>
+              )}
+            </aside>
           </div>
         </form>
       </div>

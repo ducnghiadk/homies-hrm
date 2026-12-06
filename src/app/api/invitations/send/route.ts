@@ -67,6 +67,7 @@ export async function POST(request: NextRequest) {
         kpi_salary: invitation.kpi_salary,
         is_probationary: invitation.is_probationary,
         probation_end_date: invitation.probation_end_date,
+        probation_salary_mode: invitation.probation_salary_mode,
         probation_salary_value: invitation.probation_salary_value,
       },
     })

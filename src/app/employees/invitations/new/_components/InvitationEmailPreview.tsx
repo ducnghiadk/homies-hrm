@@ -1,170 +1,172 @@
 'use client'
 
 import { ArrowRight, Clock3, Eye, MapPin, ShieldCheck, Sparkles } from 'lucide-react'
-import { mockPositions, mockStores } from '@/lib/mock-data'
+import { mockPositions, mockStores, type Store } from '@/lib/mock-data'
 import { EmployeeService } from '@/lib/services/employee-service'
+import {
+  formatProbationSalarySummary,
+  formatSalaryWithUnit,
+  formatStoreDisplayName,
+  formatVnd,
+  getActiveBaseSalary,
+  getEmploymentTypeLabel,
+} from './invitation-salary'
 import type { InvitationEmailConfig, InvitationFormData } from './invitation-types'
 
 interface InvitationEmailPreviewProps {
+  stores: Store[]
   form: InvitationFormData
   emailConfig: InvitationEmailConfig
 }
 
-function formatCurrency(value?: number | string) {
-  const amount = Number(value || 0)
-  return `${amount.toLocaleString('vi-VN')} đ`
-}
-
-export function InvitationEmailPreview({ form, emailConfig }: InvitationEmailPreviewProps) {
+export function InvitationEmailPreview({ stores, form, emailConfig }: InvitationEmailPreviewProps) {
   const positionLabel = mockPositions.find((position) => position.id === form.position_id)?.name || '[Chưa chọn]'
-  const storeLabel =
-    mockStores.find((store) => store.id === form.store_id)?.name.replace('Homies Milk Tea - ', '') || '[Chưa chọn]'
-  const probationLabel = form.is_probationary
-    ? `${formatCurrency(form.probation_salary_value)} đến ${form.probation_end_date || '[Chưa chọn ngày kết thúc]'}`
-    : 'Không áp dụng thử việc'
+  const matchedStore = stores.find((store) => store.id === form.store_id) || mockStores.find((store) => store.id === form.store_id)
+  const storeLabel = matchedStore ? formatStoreDisplayName(matchedStore.name) : '[Chưa chọn]'
+  const probationLabel = formatProbationSalarySummary({
+    is_probationary: form.is_probationary,
+    employee_type: form.employee_type,
+    official_salary: form.official_salary,
+    hourly_rate: form.hourly_rate,
+    probation_salary_mode: form.probation_salary_mode,
+    probation_salary_value: form.probation_salary_value,
+    probation_end_date: form.probation_end_date,
+  })
+  const baseSalary = getActiveBaseSalary(form)
   const previewLink = EmployeeService.getInvitationPublicFormUrl('preview-link')
   const deadlineLabel = emailConfig.deadline
     ? new Date(emailConfig.deadline).toLocaleDateString('vi-VN')
     : '[Chưa chọn]'
 
   return (
-    <div className="w-full rounded-[28px] border border-slate-200 bg-white p-4 shadow-[0_20px_60px_rgba(15,23,42,0.08)] xl:max-h-[calc(100vh-7rem)] xl:overflow-y-auto">
-      <div className="mb-4 flex items-start justify-between gap-3">
-        <div>
-          <h3 className="flex items-center gap-2 text-sm font-bold uppercase tracking-[0.24em] text-slate-800">
-            <Eye size={18} className="text-primary-500" />
-            Xem trước email gửi đi
-          </h3>
-          <p className="mt-1 text-xs text-slate-500">Mẫu này mô phỏng đúng cảm giác ứng viên nhận được trong hộp thư.</p>
-        </div>
+    <div className="w-full rounded-2xl border border-gray-200/80 bg-white p-3 shadow-2xs xl:max-h-[calc(100vh-11.5rem)] xl:overflow-y-auto">
+      <div className="mb-2.5 flex items-center justify-between gap-2">
+        <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#001D3D]">
+          <Eye size={14} className="text-[#2F6FA8]" />
+          Xem trước email ứng viên nhận
+        </h3>
+        <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-semibold text-gray-600">
+          Live preview
+        </span>
       </div>
 
-      <div className="overflow-hidden rounded-[24px] border border-slate-200 bg-[#f8fafc] text-sm shadow-inner">
-        <div className="border-b border-slate-200 bg-white px-4 py-3">
-          <p className="text-xs text-slate-500">
-            <span className="font-semibold text-slate-700">Người gửi:</span> Homies Milk Tea HR &lt;no-reply@homies.vn&gt;
+      <div className="overflow-hidden rounded-xl border border-gray-200 bg-slate-50 text-xs">
+        <div className="border-b border-gray-200 bg-white px-3 py-2 space-y-0.5">
+          <p className="text-[11px] text-gray-500">
+            <span className="font-semibold text-gray-700">Từ:</span> Homies Milk Tea HR &lt;no-reply@homies.vn&gt;
           </p>
-          <p className="mt-1 text-xs text-slate-500">
-            <span className="font-semibold text-slate-700">Người nhận:</span> {form.email || '[Chưa nhập email]'}
+          <p className="text-[11px] text-gray-500">
+            <span className="font-semibold text-gray-700">Đến:</span> {form.email || '[Chưa nhập email]'}
           </p>
-          <p className="mt-2 border-t border-slate-100 pt-2 text-xs font-semibold text-slate-900">
-            <span className="font-normal text-slate-500">Tiêu đề:</span> {emailConfig.subject || '(Chưa nhập tiêu đề)'}
+          <p className="border-t border-gray-100 pt-1 text-[11px] font-semibold text-gray-900">
+            <span className="font-normal text-gray-500">Tiêu đề:</span> {emailConfig.subject || '(Chưa nhập tiêu đề)'}
           </p>
         </div>
 
-        <div className="bg-[linear-gradient(180deg,#fffaf2_0%,#ffffff_32%,#fffdf8_100%)] p-4 text-slate-800">
-          <div className="rounded-[24px] border border-amber-200 bg-[radial-gradient(circle_at_top_left,_rgba(251,191,36,0.18),_transparent_42%),linear-gradient(135deg,#7c2d12_0%,#b45309_55%,#f59e0b_100%)] px-5 py-5 text-white shadow-[0_18px_45px_rgba(146,64,14,0.25)]">
-            <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.28em] text-amber-100">
-              <Sparkles size={14} />
+        <div className="bg-[#FFFAF2] p-3 text-gray-800 space-y-3">
+          <div className="rounded-xl border border-amber-200 bg-[linear-gradient(135deg,#7c2d12_0%,#b45309_55%,#d97706_100%)] px-4 py-3 text-white">
+            <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-amber-100">
+              <Sparkles size={12} />
               Welcome Onboard
             </div>
-            <h4 className="mt-3 text-2xl font-bold leading-tight">Thư mời hoàn tất hồ sơ nhận việc tại Homies Milk Tea</h4>
-            <p className="mt-3 max-w-xl text-sm leading-6 text-amber-50/90">
-              Chúng tôi muốn ngay từ email đầu tiên, ứng viên cảm nhận được sự chỉn chu, chuyên nghiệp và năng lượng tích cực của đội ngũ Homies.
-            </p>
+            <h4 className="mt-1.5 text-base font-bold leading-snug">
+              Thư mời hoàn tất hồ sơ nhận việc tại Homies Milk Tea
+            </h4>
           </div>
 
-          <div className="mt-4 space-y-4 rounded-[24px] border border-slate-200 bg-white p-5 shadow-[0_16px_40px_rgba(15,23,42,0.06)]">
+          <div className="space-y-3 rounded-xl border border-gray-200 bg-white p-3.5">
             <div>
-              <p>Kính gửi <strong className="text-slate-950">{form.full_name || '[Tên ứng viên]'}</strong>,</p>
-              <p className="mt-3 whitespace-pre-line text-[15px] leading-7 text-slate-600">
+              <p className="text-[13px]">
+                Kính gửi <strong className="text-[#001D3D]">{form.full_name || '[Tên ứng viên]'}</strong>,
+              </p>
+              <p className="mt-1.5 whitespace-pre-line text-xs leading-5 text-gray-600">
                 {emailConfig.personalNote || '[Lời nhắn cá nhân từ HR]'}
               </p>
-              <p className="mt-3 text-[15px] leading-7 text-slate-600">
-                Homies Milk Tea trân trọng mời bạn hoàn tất thông tin nhận việc để đội ngũ nhân sự xác nhận hồ sơ và chuẩn bị bước chào đón bạn gia nhập cửa hàng.
-              </p>
             </div>
 
-            <div className="grid gap-3 md:grid-cols-2">
-              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-slate-500">Vai trò dự kiến</p>
-                <p className="mt-2 text-base font-bold text-slate-900">{positionLabel}</p>
-                <p className="mt-2 flex items-center gap-2 text-sm text-slate-600">
-                  <MapPin size={15} className="text-primary-500" />
-                  {storeLabel}
+            <div className="grid grid-cols-2 gap-2">
+              <div className="rounded-lg border border-gray-200 bg-gray-50 p-2.5">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500">Vai trò dự kiến</p>
+                <p className="mt-1 text-[13px] font-bold text-[#001D3D]">{positionLabel}</p>
+                <p className="mt-1 flex items-center gap-1 text-[11px] text-gray-600">
+                  <MapPin size={12} className="shrink-0 text-[#2F6FA8]" />
+                  <span className="truncate">{storeLabel}</span>
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
-                <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-emerald-700">Mốc cần hoàn tất</p>
-                <p className="mt-2 flex items-center gap-2 text-base font-bold text-slate-900">
-                  <Clock3 size={16} className="text-emerald-600" />
+              <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-2.5">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Hạn hoàn tất</p>
+                <p className="mt-1 flex items-center gap-1 font-mono text-[13px] font-bold tabular-nums text-[#001D3D]">
+                  <Clock3 size={12} className="shrink-0 text-emerald-600" />
                   {deadlineLabel}
                 </p>
-                <p className="mt-2 text-sm text-slate-600">HR sẽ ưu tiên kiểm tra hồ sơ ngay sau khi bạn gửi đủ thông tin.</p>
+                <p className="mt-1 text-[11px] text-gray-600">HR xác nhận ngay sau khi gửi.</p>
               </div>
             </div>
 
-            <div className="rounded-3xl border border-slate-200 bg-[linear-gradient(180deg,#ffffff_0%,#f8fafc_100%)] p-4">
-              <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-slate-500">Thông tin nhận việc dự kiến</p>
-              <div className="mt-3 grid grid-cols-2 gap-3 text-xs sm:grid-cols-3">
-                <div className="rounded-2xl bg-white p-3">
-                  <span className="block text-slate-500">Bộ phận</span>
-                  <strong className="mt-1 block text-slate-900">{form.department_name || '[Chưa chọn]'}</strong>
+            <div className="rounded-lg border border-gray-200 bg-gray-50/70 p-2.5">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500">Thông tin nhận việc dự kiến</p>
+              <div className="mt-2 grid grid-cols-2 gap-2 text-[11px]">
+                <div className="rounded-md bg-white px-2.5 py-1.5 border border-gray-100">
+                  <span className="block text-gray-500">Bộ phận</span>
+                  <strong className="mt-0.5 block text-gray-900">{form.department_name || '[Chưa chọn]'}</strong>
                 </div>
-                <div className="rounded-2xl bg-white p-3">
-                  <span className="block text-slate-500">Ngày gia nhập</span>
-                  <strong className="mt-1 block text-slate-900">{form.hire_date || '[Chưa chọn]'}</strong>
+                <div className="rounded-md bg-white px-2.5 py-1.5 border border-gray-100">
+                  <span className="block text-gray-500">Ngày gia nhập</span>
+                  <strong className="mt-0.5 block font-mono tabular-nums text-gray-900">{form.hire_date || '[Chưa chọn]'}</strong>
                 </div>
-                <div className="rounded-2xl bg-white p-3">
-                  <span className="block text-slate-500">Hình thức làm việc</span>
-                  <strong className="mt-1 block text-slate-900">
-                    {form.employee_type === 'part_time' ? 'Part-time' : form.employee_type === 'full_time' ? 'Full-time' : '[Chưa chọn]'}
+                <div className="rounded-md bg-white px-2.5 py-1.5 border border-gray-100">
+                  <span className="block text-gray-500">Hình thức / Cấp bậc</span>
+                  <strong className="mt-0.5 block text-gray-900">
+                    {getEmploymentTypeLabel(form.employee_type)} · {form.job_level || '[Chưa chọn]'}
                   </strong>
                 </div>
-                <div className="rounded-2xl bg-white p-3">
-                  <span className="block text-slate-500">Cấp bậc</span>
-                  <strong className="mt-1 block text-slate-900">{form.job_level || '[Chưa chọn]'}</strong>
-                </div>
-                <div className="rounded-2xl bg-white p-3">
-                  <span className="block text-slate-500">{form.employee_type === 'part_time' ? 'Lương theo giờ' : 'Lương tháng'}</span>
-                  <strong className="mt-1 block text-slate-900">
-                    {form.employee_type === 'part_time' ? `${formatCurrency(form.hourly_rate)}/giờ` : formatCurrency(form.official_salary)}
+                <div className="rounded-md bg-white px-2.5 py-1.5 border border-gray-100">
+                  <span className="block text-gray-500">
+                    {form.employee_type === 'part_time' ? 'Lương theo giờ' : 'Lương tháng'}
+                  </span>
+                  <strong className="mt-0.5 block font-mono tabular-nums font-bold text-[#001D3D]">
+                    {formatSalaryWithUnit(baseSalary, form.employee_type)}
                   </strong>
                 </div>
-                <div className="rounded-2xl bg-white p-3">
-                  <span className="block text-slate-500">Lương KPI</span>
-                  <strong className="mt-1 block text-slate-900">{formatCurrency(form.kpi_salary)}</strong>
+                <div className="col-span-2 rounded-md bg-white px-2.5 py-1.5 border border-gray-100 flex items-center justify-between">
+                  <span className="text-gray-500">Lương KPI dự kiến</span>
+                  <strong className="font-mono tabular-nums font-bold text-[#001D3D]">
+                    {formatVnd(form.kpi_salary)}
+                  </strong>
                 </div>
               </div>
             </div>
 
-            <div className="rounded-2xl border border-primary-100 bg-primary-50/70 p-4 text-sm text-slate-700">
-              <div className="flex items-center gap-2 font-semibold text-primary-800">
-                <ShieldCheck size={16} />
+            <div className="rounded-lg border border-blue-100 bg-[#F4F8FC] p-2.5 text-xs text-gray-700">
+              <div className="flex items-center gap-1.5 font-semibold text-[#2F6FA8]">
+                <ShieldCheck size={14} />
                 Chính sách thử việc
               </div>
-              <p className="mt-2">{probationLabel}</p>
+              <p className="mt-1 font-mono text-[11px] font-bold tabular-nums text-[#001D3D]">{probationLabel}</p>
               {form.is_probationary && (
-                <p className="mt-2 text-xs text-slate-500">
-                  Cách tính: {form.probation_salary_mode === 'percent_of_official' ? 'Theo % lương chính thức' : 'Mức cố định'}
+                <p className="mt-1 text-[11px] text-gray-500">
+                  {form.probation_salary_mode === 'percent_of_official' ? 'Tính theo % lương chính thức' : 'Mức lương cố định'}
                   {form.auto_complete_probation ? ' · Tự động hoàn thành khi đủ điều kiện' : ''}
                 </p>
               )}
             </div>
 
-            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-              <p className="font-semibold">Ứng viên chỉ cần bấm nút bên dưới để đi thẳng vào biểu mẫu hoàn tất thông tin.</p>
-              <p className="mt-2 text-amber-800">Sau khi gửi xong, hồ sơ sẽ chuyển sang trạng thái chờ duyệt để HR tiếp tục xác nhận.</p>
-            </div>
-
-            <div className="py-1 text-center">
+            <div className="pt-1 text-center">
               <a
                 href={previewLink}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-2 rounded-full bg-slate-950 px-6 py-3 text-xs font-bold uppercase tracking-[0.24em] text-white shadow-[0_16px_30px_rgba(15,23,42,0.22)] transition-transform hover:-translate-y-0.5 hover:bg-slate-800"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#001D3D] px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#1D3E61]"
               >
                 Hoàn tất thông tin nhận việc
-                <ArrowRight size={15} />
+                <ArrowRight size={13} />
               </a>
-              <p className="mt-3 break-all text-xs text-slate-400">{previewLink}</p>
             </div>
 
-            <div className="rounded-2xl bg-slate-50 p-4 text-xs text-slate-500">
-              <p className="font-semibold text-slate-700">Liên hệ hỗ trợ tuyển dụng</p>
-              <p className="mt-2">Người hỗ trợ: <strong>{emailConfig.supportName || '[Chưa nhập]'}</strong></p>
-              <p className="mt-1">Liên hệ: <strong>{emailConfig.supportInfo || '[Chưa nhập]'}</strong></p>
+            <div className="rounded-lg bg-gray-50 px-3 py-2 text-[11px] text-gray-500">
+              Hỗ trợ: <strong className="text-gray-700">{emailConfig.supportName || '[Chưa nhập]'}</strong> ·{' '}
+              <strong className="text-gray-700">{emailConfig.supportInfo || '[Chưa nhập]'}</strong>
             </div>
           </div>
         </div>

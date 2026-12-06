@@ -1,4 +1,5 @@
 import { EmployeeService } from '@/lib/services/employee-service'
+import { sanitizeNumericInput, validateProbationSalaryValue } from './invitation-salary'
 import type { InvitationFormData, InvitationFormErrors } from './invitation-types'
 
 export function validateInvitationForm(form: InvitationFormData): InvitationFormErrors {
@@ -56,15 +57,19 @@ export function validateInvitationForm(form: InvitationFormData): InvitationForm
     errors.job_level = 'Vui lòng chọn level'
   }
 
-  if (form.employee_type === 'full_time' && (!form.official_salary || Number(form.official_salary) <= 0)) {
+  const officialSalaryNum = Number(sanitizeNumericInput(form.official_salary || '') || 0)
+  const hourlyRateNum = Number(sanitizeNumericInput(form.hourly_rate || '') || 0)
+  const kpiSalaryNum = Number(sanitizeNumericInput(form.kpi_salary || '') || 0)
+
+  if (form.employee_type === 'full_time' && (!form.official_salary || officialSalaryNum <= 0)) {
     errors.official_salary = 'Vui lòng nhập lương tháng cho nhân viên Full-time'
   }
 
-  if (form.employee_type === 'part_time' && (!form.hourly_rate || Number(form.hourly_rate) <= 0)) {
+  if (form.employee_type === 'part_time' && (!form.hourly_rate || hourlyRateNum <= 0)) {
     errors.hourly_rate = 'Vui lòng nhập lương theo giờ cho nhân viên Part-time'
   }
 
-  if (Number(form.kpi_salary) < 0) {
+  if (kpiSalaryNum < 0) {
     errors.kpi_salary = 'Lương KPI không hợp lệ'
   }
 
@@ -73,8 +78,9 @@ export function validateInvitationForm(form: InvitationFormData): InvitationForm
       errors.probation_end_date = 'Vui lòng chọn ngày kết thúc thử việc'
     }
 
-    if (!form.probation_salary_value || Number(form.probation_salary_value) <= 0) {
-      errors.probation_salary_value = 'Vui lòng nhập lương thử việc'
+    const probationError = validateProbationSalaryValue(form.probation_salary_mode, form.probation_salary_value)
+    if (probationError) {
+      errors.probation_salary_value = probationError
     }
   }
 

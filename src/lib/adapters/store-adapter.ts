@@ -46,7 +46,7 @@ function mapStoreRow(row: Record<string, unknown>): StoreWithWifi {
     latitude: lat,
     longitude: lng,
     checkin_radius_meters: radius,
-    phone: String(row.so_dien_thoai || ''),
+    phone: String(row.phone || row.so_dien_thoai || ''),
     is_active: isActive,
     pin_code: typeof row.pin_code === 'string' ? row.pin_code : (typeof row.ma_pin === 'string' ? row.ma_pin : undefined),
     wifi_ssid: typeof row.wifi_ssid === 'string' && row.wifi_ssid.trim() ? row.wifi_ssid : undefined,
@@ -58,19 +58,6 @@ let inflightAllStores: Promise<StoreWithWifi[]> | null = null
 
 /** Tải toàn bộ chi nhánh (kể cả quán tạm dừng) và cập nhật danh sách dùng chung trong trình duyệt. */
 async function loadAllStores(): Promise<StoreWithWifi[]> {
-  if (isRealDbMode()) {
-    try {
-      const { data, error } = await supabase.from('cua_hang').select('*').order('ngay_tao', { ascending: true })
-      if (!error && data && data.length > 0) {
-        const list = data.map((row: Record<string, unknown>) => mapStoreRow(row))
-        replaceStoresFromServer(list)
-        return list
-      }
-    } catch {
-      // Supabase error, proceed to fallback
-    }
-  }
-
   if (typeof window !== 'undefined') {
     try {
       const res = await fetch('/api/stores?include_inactive=1', { cache: 'no-store' })
@@ -84,7 +71,20 @@ async function loadAllStores(): Promise<StoreWithWifi[]> {
         }
       }
     } catch {
-      // API error, proceed to mockStores
+      // API error, proceed to Supabase / mockStores fallback
+    }
+  }
+
+  if (isRealDbMode()) {
+    try {
+      const { data, error } = await supabase.from('cua_hang').select('*').order('ngay_tao', { ascending: true })
+      if (!error && data && data.length > 0) {
+        const list = data.map((row: Record<string, unknown>) => mapStoreRow(row))
+        replaceStoresFromServer(list)
+        return list
+      }
+    } catch {
+      // Supabase error, proceed to fallback
     }
   }
 
@@ -104,6 +104,13 @@ export const storeAdapter = {
   },
 
   async getStoreById(id: string): Promise<StoreWithWifi | null> {
+    if (typeof window !== 'undefined') {
+      const stores = await this.getStores({ includeInactive: true })
+      const legacyId = REVERSE_STORE_MAP[id] || id
+      const found = stores.find(s => s.id === legacyId || s.id === id)
+      if (found) return found
+    }
+
     if (isRealDbMode()) {
       const dbId = STORE_ID_MAP[id] || id
       try {
