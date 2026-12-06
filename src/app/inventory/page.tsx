@@ -24,7 +24,7 @@ export default function InventoryPage() {
 
   if (!hasHydrated) {
     return (
-      <AppShell title="Kho & Nguyên liệu 📦">
+      <AppShell title="Kho & Nguyên liệu">
         <div className="flex items-center justify-center min-h-[50vh]">
           <div className="animate-spin rounded-full h-8 w-8 border-2 border-primary-500 border-t-transparent" />
         </div>
@@ -41,7 +41,7 @@ export default function InventoryPage() {
   )
 
   return (
-    <AppShell title="Kho nguyên liệu 📦">
+    <AppShell title="Kho nguyên liệu">
       <div className="space-y-4">
         {/* Low Stock Alert */}
         {lowStock.length > 0 && (
@@ -50,7 +50,7 @@ export default function InventoryPage() {
           }}>
             <AlertTriangle size={18} style={{ color: 'var(--error)' }} />
             <div>
-              <div className="text-xs font-bold" style={{ color: 'var(--error)' }}>⚠️ {lowStock.length} nguyên liệu sắp hết</div>
+              <div className="text-xs font-bold" style={{ color: 'var(--error)' }}>{lowStock.length} nguyên liệu sắp hết</div>
               <div className="text-xs" style={{ color: 'var(--text-secondary)' }}>
                 {lowStock.map(i => i.name).join(', ')}
               </div>
@@ -61,9 +61,9 @@ export default function InventoryPage() {
         {/* Tabs */}
         <div className="flex gap-1.5 animate-fade-in">
           {[
-            { k: 'stock' as const, l: '📦 Tồn kho', badge: mockIngredients.length },
-            { k: 'history' as const, l: '📋 Nhập/Xuất' },
-            { k: 'alerts' as const, l: '⚠️ Cảnh báo', badge: lowStock.length },
+            { k: 'stock' as const, l: 'Tồn kho', badge: mockIngredients.length },
+            { k: 'history' as const, l: 'Nhập/Xuất' },
+            { k: 'alerts' as const, l: 'Cảnh báo', badge: lowStock.length },
           ].map(({ k, l, badge }) => (
             <button key={k} className="flex-1 py-2 rounded-xl text-xs font-semibold transition-all relative"
               style={{
@@ -206,7 +206,7 @@ export default function InventoryPage() {
                       </div>
                     </div>
                     <button className="btn btn-block mt-3 text-xs py-2" style={{ background: 'var(--error)', color: 'white' }}>
-                      📞 Đặt hàng ngay
+                      Đặt hàng ngay
                     </button>
                   </div>
                 )

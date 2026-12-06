@@ -136,12 +136,12 @@ function PendingOperationsList() {
   }, [])
 
   const typeLabels: Record<string, string> = {
-    checkin: '📍 Check-in',
-    leave_request: '📅 Đơn nghỉ phép',
-    swap_request: '🔄 Đổi ca',
-    task_complete: '✅ Hoàn thành task',
-    kpi_feedback: '📊 Feedback KPI',
-    recognition: '🏆 Khen thưởng',
+    checkin: 'Check-in',
+    leave_request: 'Đơn nghỉ phép',
+    swap_request: 'Đổi ca',
+    task_complete: 'Hoàn thành task',
+    kpi_feedback: 'Feedback KPI',
+    recognition: 'Khen thưởng',
   }
 
   if (operations.length === 0) {
@@ -173,7 +173,7 @@ function PendingOperationsList() {
             op.status === 'pending' ? 'bg-warning-100 text-warning-700' :
             op.status === 'failed' ? 'bg-error-100 text-error-700' : 'bg-success-100 text-success-700'
           )}>
-            {op.status === 'pending' ? '⏳ Chờ' : op.status === 'failed' ? '❌ Thất bại' : '✅ OK'}
+            {op.status === 'pending' ? '⏳ Chờ' : op.status === 'failed' ? 'Thất bại' : 'OK'}
           </span>
         </div>
       ))}
@@ -223,7 +223,7 @@ export default function SettingsSystemPage() {
   }
 
   return (
-    <AppShell title="⚙️ Hệ Thống" backHref="/settings">
+    <AppShell title="Hệ Thống" backHref="/settings">
       {/* Network Status */}
       <Card className={cn(
         'p-4 mb-4',
@@ -233,7 +233,7 @@ export default function SettingsSystemPage() {
           <div className="flex items-center gap-3">
             {isOnline ? <Wifi className="w-6 h-6 text-success-600" /> : <WifiOff className="w-6 h-6 text-warning-600" />}
             <div>
-              <p className="font-semibold">{isOnline ? '🟢 Kết nối Internet' : '🟠 Offline Mode'}</p>
+              <p className="font-semibold">{isOnline ? 'Kết nối Internet' : 'Offline Mode'}</p>
               <p className="text-sm text-gray-600">
                 {isOnline ? 'Dữ liệu sẽ được đồng bộ ngay' : 'Dữ liệu được lưu locally'}
               </p>

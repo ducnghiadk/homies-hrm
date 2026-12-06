@@ -39,7 +39,7 @@ export default function OfflineDemoPage() {
   const [activeTab, setActiveTab] = useState<'overview' | 'checkin' | 'operations'>('overview')
 
   return (
-    <AppShell title="📱 Offline Mode Demo" backHref="/">
+    <AppShell title="Offline Mode Demo" backHref="/">
       {/* Online/Offline Status Header */}
       <Card className={cn(
         'p-4 mb-4 border-2',
@@ -59,7 +59,7 @@ export default function OfflineDemoPage() {
             </div>
             <div>
               <p className="font-bold text-lg">
-                {isOnline ? '🟢 Online' : '🟠 Offline Mode'}
+                {isOnline ? 'Online' : 'Offline Mode'}
               </p>
               <p className="text-sm text-gray-600">
                 {isOnline
@@ -108,7 +108,7 @@ export default function OfflineDemoPage() {
         <div className="space-y-4">
           {/* How it works */}
           <Card className="p-4">
-            <h3 className="font-bold text-lg mb-4">🔄 Cách hoạt động</h3>
+            <h3 className="font-bold text-lg mb-4">Cách hoạt động</h3>
             <div className="space-y-4">
               <div className="flex items-start gap-3">
                 <div className="w-8 h-8 rounded-full bg-primary-100 flex items-center justify-center text-primary-600 font-bold">1</div>
@@ -136,7 +136,7 @@ export default function OfflineDemoPage() {
 
           {/* Stats */}
           <Card className="p-4">
-            <h3 className="font-bold text-lg mb-4">📊 Thống kê</h3>
+            <h3 className="font-bold text-lg mb-4">Thống kê</h3>
             <div className="grid grid-cols-2 gap-4">
               <div className="bg-vanilla-50 rounded-lg p-4 text-center">
                 <p className="text-3xl font-bold text-primary">{stats.total}</p>
@@ -190,7 +190,7 @@ export default function OfflineDemoPage() {
         <div className="space-y-4">
           {/* Simulate adding operations */}
           <Card className="p-4">
-            <h3 className="font-bold text-lg mb-4">🧪 Test thử</h3>
+            <h3 className="font-bold text-lg mb-4">Test thử</h3>
             <p className="text-sm text-gray-600 mb-4">
               Nhấn các nút bên dưới để tạo tác vụ offline (thử khi không có mạng)
             </p>
@@ -205,7 +205,7 @@ export default function OfflineDemoPage() {
                   }, 'demo-user', 'store-001')
                 }}
               >
-                📍 Check-in
+                Check-in
               </Button>
               <Button
                 variant="outline"
@@ -217,7 +217,7 @@ export default function OfflineDemoPage() {
                   }, 'demo-user', 'store-001')
                 }}
               >
-                📅 Đơn nghỉ
+                Đơn nghỉ
               </Button>
               <Button
                 variant="outline"
@@ -228,7 +228,7 @@ export default function OfflineDemoPage() {
                   }, 'demo-user', 'store-001')
                 }}
               >
-                ✅ Task
+                Task
               </Button>
               <Button
                 variant="outline"
@@ -240,7 +240,7 @@ export default function OfflineDemoPage() {
                   }, 'demo-user', 'store-001')
                 }}
               >
-                🏆 Khen thưởng
+                Khen thưởng
               </Button>
             </div>
           </Card>

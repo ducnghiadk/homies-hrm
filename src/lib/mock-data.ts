@@ -193,6 +193,37 @@ export function getStoresList(includeInactive = false): Store[] {
   return mockStores.filter(s => s.is_active !== false)
 }
 
+// Danh sách chi nhánh dùng chung toàn trình duyệt: ban đầu là dữ liệu mẫu,
+// sau khi tải từ máy chủ (/api/stores) sẽ được thay bằng danh sách thật (gồm cả quán tạm dừng)
+// để quán mới hiện ở mọi màn hình và dữ liệu cũ của quán tạm dừng vẫn có tên.
+const storeListeners = new Set<() => void>()
+let storesVersion = 0
+
+export function replaceStoresFromServer(list: Store[]): void {
+  if (!Array.isArray(list) || list.length === 0) return
+  mockStores.splice(0, mockStores.length, ...list)
+  storesVersion += 1
+  storeListeners.forEach((listener) => listener())
+}
+
+export function subscribeStores(listener: () => void): () => void {
+  storeListeners.add(listener)
+  return () => {
+    storeListeners.delete(listener)
+  }
+}
+
+export function getStoresVersion(): number {
+  return storesVersion
+}
+
+/** Tên ngắn của chi nhánh, thêm "(tạm dừng)" nếu quán đã tạm dừng. */
+export function getStoreDisplayName(store?: Pick<Store, 'name' | 'is_active'> | null): string {
+  if (!store) return ''
+  const shortName = store.name.replace('Homies Milk Tea - ', '').trim()
+  return store.is_active === false ? `${shortName} (tạm dừng)` : shortName
+}
+
 // ============================================
 // Positions (Danh mục Chức vụ chuẩn)
 // ============================================

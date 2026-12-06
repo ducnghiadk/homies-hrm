@@ -12,7 +12,8 @@ import {
 } from '@/lib/services/employees/invitation-server-client'
 import { canRoleManageInvitations, type InvitationSettings } from '@/lib/invitations/invitation-settings'
 import { useAuthStore } from '@/store/auth-store'
-import { mockPositions, mockStores } from '@/lib/mock-data'
+import { mockPositions } from '@/lib/mock-data'
+import { useStores } from '@/hooks/useStores'
 import { INVITATION_COPY } from './_components/invitation-copy'
 import { InvitationEmailPreview } from './_components/InvitationEmailPreview'
 import { InvitationFormPanels } from './_components/InvitationFormPanels'
@@ -30,7 +31,6 @@ const INVITATION_PRESETS = [
   {
     id: 'barista_fulltime',
     label: 'Barista full-time',
-    store_id: 'store-001',
     position_id: 'pos-001',
     employee_type: 'full_time',
     role: 'employee',
@@ -39,7 +39,6 @@ const INVITATION_PRESETS = [
   {
     id: 'cashier_parttime',
     label: 'Thu ngân part-time',
-    store_id: 'store-002',
     position_id: 'pos-003',
     employee_type: 'part_time',
     role: 'employee',
@@ -48,7 +47,6 @@ const INVITATION_PRESETS = [
   {
     id: 'shift_leader',
     label: 'Trưởng ca',
-    store_id: 'store-003',
     position_id: 'pos-004',
     employee_type: 'full_time',
     role: 'shift_leader',
@@ -64,6 +62,7 @@ const STEP_ITEMS = [
 
 export default function NewInvitationPage() {
   const { user, isAuthenticated, hasHydrated } = useAuthStore()
+  const { allStores } = useStores()
   const router = useRouter()
   const [currentStep, setCurrentStep] = useState(1)
   const [selectedPreset, setSelectedPreset] = useState<string>('')
@@ -182,7 +181,7 @@ export default function NewInvitationPage() {
     setForm((current) => {
       const next = {
         ...current,
-        store_id: preset.store_id,
+        // Mẫu nhanh chỉ điền vị trí/loại hình; chi nhánh giữ theo lựa chọn hiện tại
         position_id: preset.position_id,
         employee_type: preset.employee_type,
         role: preset.role,
@@ -474,8 +473,6 @@ export default function NewInvitationPage() {
                     >
                       <p className="font-semibold text-gray-900">{preset.label}</p>
                       <p className="mt-1 text-sm text-gray-500">
-                        {mockStores.find((store) => store.id === preset.store_id)?.name.replace('Homies Milk Tea - ', '') || preset.store_id}
-                        {' • '}
                         {mockPositions.find((position) => position.id === preset.position_id)?.name || preset.position_id}
                       </p>
                     </button>
@@ -531,7 +528,7 @@ export default function NewInvitationPage() {
                 </div>
                 <div className="mt-3 space-y-2 text-sm text-gray-600">
                   <p>Ứng viên: <span className="font-semibold text-gray-900">{form.full_name || 'Chưa nhập'}</span></p>
-                  <p>Chi nhánh: <span className="font-semibold text-gray-900">{mockStores.find((store) => store.id === form.store_id)?.name.replace('Homies Milk Tea - ', '') || 'Chưa chọn'}</span></p>
+                  <p>Chi nhánh: <span className="font-semibold text-gray-900">{allStores.find((store) => store.id === form.store_id)?.name.replace('Homies Milk Tea - ', '') || 'Chưa chọn'}</span></p>
                   <p>Vị trí: <span className="font-semibold text-gray-900">{mockPositions.find((position) => position.id === form.position_id)?.name || 'Chưa chọn'}</span></p>
                   <p>Lương chính: <span className="font-semibold text-gray-900">{form.official_salary || '0'}</span></p>
                   <p>Deadline phản hồi: <span className="font-semibold text-gray-900">{emailConfig.deadline || 'Chưa đặt'}</span></p>

@@ -52,7 +52,7 @@ export default function LateReportPage() {
         </div>
 
         <div className="card animate-slide-up" style={{ animationDelay: '0.05s' }}>
-          <h3 className="text-sm font-bold mb-2" style={{ color: 'var(--text-primary)' }}>📋 Chi tiết</h3>
+          <h3 className="text-sm font-bold mb-2" style={{ color: 'var(--text-primary)' }}>Chi tiết</h3>
           {mockLateRecords.map((r, i) => (
             <div key={i} className="flex items-center gap-2 text-xs p-2 rounded mb-1" style={{ background: 'var(--gray-50)' }}>
               <Clock size={12} style={{ color: r.type === 'late_in' ? '#F6C85F' : '#001D3D' }} />

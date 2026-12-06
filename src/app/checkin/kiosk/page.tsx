@@ -4,28 +4,45 @@ import { useState, useEffect } from 'react'
 import { Card } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
-import { ShieldCheck, RefreshCw, MapPin, Clock, Smartphone, AlertCircle } from 'lucide-react'
+import { ShieldCheck, RefreshCw, MapPin, Clock } from 'lucide-react'
+import QRCode from 'qrcode'
+import { useStores } from '@/hooks/useStores'
+import { useAuthStore } from '@/store/auth-store'
+import { getStoreDisplayName } from '@/lib/mock-data'
 
 export default function CheckinKioskPage() {
-  const [storeId, setStoreId] = useState('store-001')
+  const { user } = useAuthStore()
+  // Chỉ hiện các quán đang hoạt động, lấy từ máy chủ
+  const { stores: activeStores } = useStores()
+  const [pickedStoreId, setPickedStoreId] = useState('')
+  const defaultStoreId = activeStores.find((s) => s.id === user?.store_id)?.id || activeStores[0]?.id || ''
+  const storeId = activeStores.some((s) => s.id === pickedStoreId) ? pickedStoreId : defaultStoreId
+  const setStoreId = setPickedStoreId
+  const currentStore = activeStores.find((s) => s.id === storeId)
   const [tokenData, setTokenData] = useState<{
     token: string
     store_name: string
     generated_at: number
     expires_in_seconds: number
+    refresh_interval_seconds: number
+    security_mode?: 'basic' | 'multi_layer'
   } | null>(null)
   const [countdown, setCountdown] = useState(30)
   const [loading, setLoading] = useState(false)
+  const [qrImageUrl, setQrImageUrl] = useState('')
+  const refreshSeconds = tokenData?.refresh_interval_seconds || 30
+  const multiLayer = tokenData?.security_mode === 'multi_layer'
 
   // Fetch token mới
   async function fetchToken(targetStoreId: string) {
+    if (!targetStoreId) return
     try {
       setLoading(true)
       const res = await fetch(`/api/attendance/qr-token?store_id=${targetStoreId}`)
       const json = await res.json()
       if (json.success) {
         setTokenData(json)
-        setCountdown(30)
+        setCountdown(json.refresh_interval_seconds || 30)
       }
     } catch {
       // Fallback
@@ -35,32 +52,37 @@ export default function CheckinKioskPage() {
   }
 
   useEffect(() => {
-    fetchToken(storeId)
+    const t = setTimeout(() => fetchToken(storeId), 0)
+    return () => clearTimeout(t)
   }, [storeId])
 
-  // Đếm ngược 30 giây và tự động làm mới
+  // Đếm ngược và tự động làm mới mã (chế độ cũ 30 giây, nhiều lớp 10 giây)
   useEffect(() => {
     const timer = setInterval(() => {
       setCountdown((prev) => {
         if (prev <= 1) {
           fetchToken(storeId)
-          return 30
+          return refreshSeconds
         }
         return prev - 1
       })
     }, 1000)
 
     return () => clearInterval(timer)
-  }, [storeId])
+  }, [storeId, refreshSeconds])
 
-  const qrImageUrl = tokenData?.token
-    ? `https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=${encodeURIComponent(
-        // Mã QR chứa đường dẫn /checkin?qr=... để nhân viên mở bằng camera điện thoại là vào thẳng trang chấm công
-        typeof window !== 'undefined'
-          ? `${window.location.origin}/checkin?qr=${encodeURIComponent(tokenData.token)}`
-          : tokenData.token
-      )}&margin=10`
-    : ''
+  // Tạo ảnh QR ngay trên máy (không gửi mã ra dịch vụ bên ngoài).
+  // Chế độ nhiều lớp: chỉ chứa mã, phải quét trong trang Chấm công (gửi đường dẫn qua Zalo không dùng được).
+  // Chế độ cũ: chứa đường dẫn /checkin?qr=... để mở bằng camera điện thoại.
+  useEffect(() => {
+    if (!tokenData?.token) return
+    const data = multiLayer ? tokenData.token : `${window.location.origin}/checkin?qr=${encodeURIComponent(tokenData.token)}`
+    let cancelled = false
+    QRCode.toDataURL(data, { width: 280, margin: 2, errorCorrectionLevel: 'M' })
+      .then((url) => { if (!cancelled) setQrImageUrl(url) })
+      .catch(() => { if (!cancelled) setQrImageUrl('') })
+    return () => { cancelled = true }
+  }, [tokenData, multiLayer])
 
   return (
     <div className="min-h-screen bg-slate-900 text-white flex flex-col justify-between p-6 font-['Inter']">
@@ -78,22 +100,17 @@ export default function CheckinKioskPage() {
 
         {/* Chọn chi nhánh */}
         <div className="flex items-center gap-2">
-          <Button
-            size="sm"
-            variant={storeId === 'store-001' ? 'primary' : 'outline'}
-            onClick={() => setStoreId('store-001')}
-            className="text-xs h-9"
-          >
-            Hồ Bá Phấn
-          </Button>
-          <Button
-            size="sm"
-            variant={storeId === 'store-002' ? 'primary' : 'outline'}
-            onClick={() => setStoreId('store-002')}
-            className="text-xs h-9"
-          >
-            Đường 429
-          </Button>
+          {activeStores.map((store) => (
+            <Button
+              key={store.id}
+              size="sm"
+              variant={storeId === store.id ? 'primary' : 'outline'}
+              onClick={() => setStoreId(store.id)}
+              className="text-xs h-9"
+            >
+              {getStoreDisplayName(store)}
+            </Button>
+          ))}
         </div>
       </header>
 
@@ -104,7 +121,7 @@ export default function CheckinKioskPage() {
           <div className="flex items-center gap-2 mb-4">
             <span className="flex h-2.5 w-2.5 rounded-full bg-emerald-400 animate-pulse" />
             <span className="text-sm font-semibold text-slate-200">
-              {tokenData?.store_name || (storeId === 'store-001' ? 'Homies Hồ Bá Phấn' : 'Homies Đường 429')}
+              {tokenData?.store_name || currentStore?.name || 'Chưa có chi nhánh đang hoạt động'}
             </span>
           </div>
 
@@ -141,7 +158,7 @@ export default function CheckinKioskPage() {
             <div className="w-16 h-1.5 bg-slate-700 rounded-full overflow-hidden">
               <div
                 className="h-full bg-emerald-400 transition-all duration-1000"
-                style={{ width: `${(countdown / 30) * 100}%` }}
+                style={{ width: `${(countdown / refreshSeconds) * 100}%` }}
               />
             </div>
           </div>
@@ -154,7 +171,10 @@ export default function CheckinKioskPage() {
             </div>
             <div className="flex items-start gap-2 text-slate-400">
               <Clock size={14} className="flex-shrink-0 mt-0.5" />
-              <span>Mã QR đổi liên tục mỗi 30s. Mã chụp lại gửi qua Zalo sau 60s sẽ tự hết hạn.</span>
+              <span>
+                Mã QR đổi liên tục mỗi {refreshSeconds} giây và hết hạn sau {tokenData?.expires_in_seconds || 60} giây.
+                {multiLayer ? ' Mỗi người chỉ dùng mỗi mã 1 lần, phải quét bằng nút "Quét mã QR" trong trang Chấm công.' : ''}
+              </span>
             </div>
             <div className="flex items-start gap-2 text-slate-400">
               <MapPin size={14} className="flex-shrink-0 mt-0.5" />

@@ -278,7 +278,7 @@ export default function ApprovalDetailModal({
                 <span className="uppercase">Cảnh Báo Vi Phạm Thời Gian Nghỉ Ngơi</span>
               </div>
               <p className="text-xs font-bold leading-relaxed text-amber-950">
-                ⚠️ {restViolation.warning || 'Nhân viên chưa đủ 8 tiếng nghỉ ngơi giữa 2 ca'}
+                {restViolation.warning || 'Nhân viên chưa đủ 8 tiếng nghỉ ngơi giữa 2 ca'}
               </p>
               <p className="text-[11px] text-amber-800 font-medium">
                 Ca tối kết thúc lúc 23:00 và ca sáng hôm sau bắt đầu lúc 06:30 (khoảng cách 7.5 tiếng &lt; 8 tiếng tối thiểu). Quản lý cần cân nhắc kỹ trước khi phê duyệt!

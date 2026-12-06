@@ -458,3 +458,11 @@
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
+
+/* ----- Ẩn thanh menu dưới khi đang mở cửa sổ (popup / ngăn kéo) -----
+   Thanh menu dưới (Trang chủ, Nhân sự, ...) nằm cùng lớp với popup nên che mất
+   nút "Hủy" / "Lưu" ở đáy popup trên điện thoại. Khi có lớp phủ toàn màn hình
+   đang hiện (không bị ẩn), tạm ẩn thanh menu để nút luôn bấm được. */
+body:has(.fixed.inset-0:not(.pointer-events-none):not(.opacity-0):not(.invisible):not(.hidden)) .app-bottom-nav {
+  display: none;
+}

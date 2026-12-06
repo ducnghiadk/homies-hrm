@@ -30,7 +30,7 @@ export default function QuickEstimateTab({ onApplyToStaffing, onAnalyzeDetail }:
   const handleApply = () => {
     if (result) {
       onApplyToStaffing(result);
-      toast.success('✅ Đã cập nhật định biên nhân sự');
+      toast.success('Đã cập nhật định biên nhân sự');
     }
   };
 

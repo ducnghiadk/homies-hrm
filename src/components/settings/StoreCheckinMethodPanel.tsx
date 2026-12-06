@@ -5,6 +5,7 @@
 
 import { useEffect, useState } from 'react'
 import { CHECKIN_METHOD_OPTIONS, type CheckinMethod } from '@/lib/attendance/checkin-method'
+import StoreCheckinSecurityPanel, { type StoreSecurityView } from '@/components/settings/StoreCheckinSecurityPanel'
 
 interface StoreRow {
   id: string
@@ -12,6 +13,7 @@ interface StoreRow {
   checkin_method: CheckinMethod
   wifi_public_ips: string[]
   require_gps: boolean
+  security?: StoreSecurityView
 }
 
 export default function StoreCheckinMethodPanel() {
@@ -22,6 +24,7 @@ export default function StoreCheckinMethodPanel() {
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null)
   const [manualIp, setManualIp] = useState('')
+  const [selfieStorage, setSelfieStorage] = useState<'supabase' | 'local' | ''>('')
 
   const load = async () => {
     try {
@@ -30,6 +33,7 @@ export default function StoreCheckinMethodPanel() {
       if (!json.success) throw new Error(json.error || 'Không tải được cài đặt chấm công.')
       setStores(json.data.stores)
       setCurrentIp(json.data.current_ip || '')
+      setSelfieStorage(json.data.selfie_storage || '')
       setSelectedId((prev) => prev || json.data.stores[0]?.id || '')
     } catch (e) {
       setNotice({ ok: false, text: e instanceof Error ? e.message : 'Không tải được cài đặt chấm công.' })
@@ -210,6 +214,17 @@ export default function StoreCheckinMethodPanel() {
           </button>
         </div>
       </section>
+
+      {store.security && (
+        <StoreCheckinSecurityPanel
+          key={store.id}
+          storeName={store.name}
+          security={store.security}
+          busy={busy}
+          selfieStorage={selfieStorage}
+          onSave={(p) => save({ action: 'save_security', ...p })}
+        />
+      )}
     </div>
   )
 }

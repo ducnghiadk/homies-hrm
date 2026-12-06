@@ -4,7 +4,8 @@ import type { ReactNode } from 'react'
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import AppShell from '@/components/layout/AppShell'
-import { mockPositions, mockStores } from '@/lib/mock-data'
+import { mockPositions } from '@/lib/mock-data'
+import { useStores } from '@/hooks/useStores'
 import { EmployeeService } from '@/lib/services/employee-service'
 import { useAuthStore } from '@/store/auth-store'
 import type { AuthUser } from '@/store/auth-store'
@@ -95,6 +96,7 @@ function StepBadge({ active, done, index, label }: { active: boolean; done: bool
 
 export default function NewEmployeePage() {
   const { user, isAuthenticated, hasHydrated } = useAuthStore()
+  const { stores: activeStores, allStores } = useStores()
   const router = useRouter()
   const [currentStep, setCurrentStep] = useState(1)
   const [form, setForm] = useState<FormData>({
@@ -119,7 +121,7 @@ export default function NewEmployeePage() {
   }, [hasHydrated, isAuthenticated, router])
 
   const nextDraft = useMemo(() => EmployeeService.getNextEmployeeDraft(), [])
-  const selectedStore = mockStores.find((store) => store.id === form.store_id)
+  const selectedStore = allStores.find((store) => store.id === form.store_id)
   const selectedPosition = mockPositions.find((position) => position.id === form.position_id)
   const readinessCount = [
     form.full_name.trim(),
@@ -379,7 +381,7 @@ export default function NewEmployeePage() {
                   <Field label="Chi nhánh" error={errors.store_id}>
                     <select value={form.store_id} onChange={(event) => update('store_id', event.target.value)} className={getInputClassName(Boolean(errors.store_id))}>
                       <option value="">Chọn chi nhánh</option>
-                      {mockStores.map((store) => (
+                      {activeStores.map((store) => (
                         <option key={store.id} value={store.id}>{store.name.replace('Homies Milk Tea - ', '')}</option>
                       ))}
                     </select>

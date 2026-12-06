@@ -334,15 +334,15 @@ export default function IncidentCatalogSettingsModal({
                       <td className="py-3 px-3 text-center">
                         {item.scope === 'dual_impact' ? (
                           <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-200">
-                            ⚡ Tác Động Kép
+                            Tác Động Kép
                           </span>
                         ) : item.scope === 'store_operation' ? (
                           <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-900 border border-blue-200">
-                            🏪 Vận Hành Quán
+                            Vận Hành Quán
                           </span>
                         ) : (
                           <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-900 border border-rose-200">
-                            👤 Cá Nhân
+                            Cá Nhân
                           </span>
                         )}
                       </td>
@@ -374,16 +374,16 @@ export default function IncidentCatalogSettingsModal({
                         <div className="flex flex-wrap gap-1">
                           {item.isLockBonus && (
                             <span className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-800 font-bold text-[10px] border border-rose-200">
-                              🔒 Khóa Thưởng 0đ
+                              Khóa Thưởng 0đ
                             </span>
                           )}
                           {item.hasOrderCode ? (
                             <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 font-semibold text-[10px] border border-emerald-200">
-                              📦 Cần Mã Đơn
+                              Cần Mã Đơn
                             </span>
                           ) : (
                             <span className="px-1.5 py-0.5 rounded bg-gray-50 text-gray-500 text-[10px] border border-gray-200">
-                              🚫 Không Mã Đơn
+                              Không Mã Đơn
                             </span>
                           )}
                         </div>

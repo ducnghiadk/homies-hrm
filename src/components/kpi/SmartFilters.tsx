@@ -38,7 +38,7 @@ export default function SmartFilters({ onFilter, activeQuick }: SmartFiltersProp
   return (
     <div className="space-y-2 animate-fade-in">
       <div className="flex items-center justify-between">
-        <h4 className="text-xs font-bold" style={{ color: 'var(--text-secondary)' }}>🔍 Bộ lọc</h4>
+        <h4 className="text-xs font-bold" style={{ color: 'var(--text-secondary)' }}>Bộ lọc</h4>
         <button onClick={() => setShowCustom(!showCustom)}
           className="text-[10px] font-bold" style={{ color: 'var(--primary)' }}>
           {showCustom ? 'Ẩn' : 'Tùy chỉnh'}

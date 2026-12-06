@@ -6,10 +6,34 @@ import { getSmtpEmailConfig, validateSmtpEmailConfig } from './email-config'
 export interface SendInvitationEmailInput {
   /** Mã link bí mật của lời mời trên máy chủ; link trong email chỉ dùng mã này. */
   token: string
+  /** Tên chi nhánh đọc từ máy chủ (gồm cả quán mới thêm). */
+  storeName?: string
+  /** Địa chỉ trang web dùng làm link khi chưa cài APP_BASE_URL. */
+  fallbackAppBaseUrl?: string
   invitation: Pick<
     EmployeeInvitation,
     'id' | 'full_name' | 'email' | 'store_id' | 'position_id' | 'email_subject' | 'email_personal_note' | 'email_deadline' | 'email_support_name' | 'email_support_info' | 'hire_date' | 'department_name' | 'employee_type' | 'job_level' | 'official_salary' | 'kpi_salary' | 'is_probationary' | 'probation_end_date' | 'probation_salary_value'
   >
+}
+
+function resolveStoreLabel(storeId: string, storeName?: string) {
+  const name = storeName || mockStores.find((store) => store.id === storeId)?.name || storeId
+  return name.replace('Homies Milk Tea - ', '')
+}
+
+/** Đổi lỗi kỹ thuật khi gửi mail thành câu dễ hiểu cho người quản lý. */
+export function describeEmailSendError(message: string) {
+  const text = message.toLowerCase()
+  if (text.includes('invalid login') || text.includes('username and password not accepted') || text.includes('535') || text.includes('badcredentials')) {
+    return 'Gmail từ chối đăng nhập: SMTP_USER hoặc SMTP_PASS (mật khẩu ứng dụng 16 ký tự) trên Vercel chưa đúng.'
+  }
+  if (text.includes('timeout') || text.includes('econnrefused') || text.includes('enotfound') || text.includes('econnection')) {
+    return 'Không kết nối được máy chủ gửi mail. Kiểm tra SMTP_HOST (smtp.gmail.com) và SMTP_PORT (587) trên Vercel.'
+  }
+  if (text.includes('recipient') || text.includes('550') || text.includes('553')) {
+    return 'Địa chỉ email người nhận không hợp lệ hoặc bị từ chối. Kiểm tra lại email ứng viên.'
+  }
+  return `Gửi email chưa thành công: ${message}`
 }
 
 function buildFormUrl(appBaseUrl: string, token: string) {
@@ -29,8 +53,8 @@ function formatEmployeeType(type?: string) {
   return 'Chưa thiết lập'
 }
 
-function buildInvitationEmailHtml(invitation: SendInvitationEmailInput['invitation'] & { hourly_rate?: number }, appBaseUrl: string, token: string, expiresAt?: string) {
-  const storeLabel = mockStores.find((store) => store.id === invitation.store_id)?.name.replace('Homies Milk Tea - ', '') || invitation.store_id
+function buildInvitationEmailHtml(invitation: SendInvitationEmailInput['invitation'] & { hourly_rate?: number }, appBaseUrl: string, token: string, expiresAt?: string, storeName?: string) {
+  const storeLabel = resolveStoreLabel(invitation.store_id, storeName)
   const positionLabel = mockPositions.find((position) => position.id === invitation.position_id)?.name || invitation.position_id
   const shareUrl = buildFormUrl(appBaseUrl, token)
   const expiryLine = expiresAt ? `<div><strong>Link dùng được đến:</strong> ${new Date(expiresAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}</div>` : ''
@@ -75,12 +99,13 @@ function buildInvitationEmailHtml(invitation: SendInvitationEmailInput['invitati
 
 export async function sendInvitationEmail(input: SendInvitationEmailInput & { invitation: { hourly_rate?: number }; expiresAt?: string }) {
   const config = getSmtpEmailConfig()
+  if (!config.appBaseUrl && input.fallbackAppBaseUrl) config.appBaseUrl = input.fallbackAppBaseUrl
   const validation = validateSmtpEmailConfig(config)
 
   if (!validation.ok) {
     return {
       ok: false as const,
-      error: `Thiếu cấu hình email: ${validation.missing.join(', ')}`,
+      error: `Máy chủ chưa cài email gửi thư (thiếu ${validation.missing.join(', ')} trong Vercel > Settings > Environment Variables). Trong lúc chờ, bấm "Sao chép link" ở danh sách lời mời và gửi link cho ứng viên qua Zalo.`,
     }
   }
 
@@ -94,14 +119,14 @@ export async function sendInvitationEmail(input: SendInvitationEmailInput & { in
     },
   })
 
-  const html = buildInvitationEmailHtml(input.invitation, config.appBaseUrl, input.token, input.expiresAt)
+  const html = buildInvitationEmailHtml(input.invitation, config.appBaseUrl, input.token, input.expiresAt, input.storeName)
   const text = [
     `Kính gửi ${input.invitation.full_name || 'Ứng viên'},`,
     '',
     input.invitation.email_personal_note || 'Chúng tôi rất ấn tượng với hồ sơ của bạn và mong muốn bạn đồng hành cùng đội ngũ Homies.',
     '',
     `Vị trí dự kiến: ${mockPositions.find((position) => position.id === input.invitation.position_id)?.name || input.invitation.position_id}`,
-    `Chi nhánh dự kiến: ${mockStores.find((store) => store.id === input.invitation.store_id)?.name.replace('Homies Milk Tea - ', '') || input.invitation.store_id}`,
+    `Chi nhánh dự kiến: ${resolveStoreLabel(input.invitation.store_id, input.storeName)}`,
     `Bộ phận: ${input.invitation.department_name || 'Chưa thiết lập'}`,
     `Ngày gia nhập: ${input.invitation.hire_date || 'Chưa thiết lập'}`,
     `Hình thức: ${formatEmployeeType(input.invitation.employee_type)}`,
@@ -129,9 +154,10 @@ export async function sendInvitationEmail(input: SendInvitationEmailInput & { in
     return { ok: true as const }
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Không thể gửi email qua Gmail SMTP.'
+    console.error('[invitations/send] Gửi email lỗi:', message)
     return {
       ok: false as const,
-      error: message,
+      error: describeEmailSendError(message),
     }
   }
 }

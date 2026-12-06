@@ -37,7 +37,7 @@ export default function InsurancePage() {
         </div>
 
         <div className="card animate-slide-up">
-          <h3 className="text-sm font-bold mb-3" style={{ color: 'var(--text-primary)' }}>📋 Chi tiết theo nhân viên</h3>
+          <h3 className="text-sm font-bold mb-3" style={{ color: 'var(--text-primary)' }}>Chi tiết theo nhân viên</h3>
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>

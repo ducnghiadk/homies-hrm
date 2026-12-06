@@ -82,7 +82,7 @@ export default function OptimizationTab({ initialState, onPlanSelected }: Optimi
       const plans = generateOptimizationPlans(state);
       setGeneratedPlans(plans);
       setState(prev => ({ ...prev, currentStep: 4 }));
-      toast.success('✅ Đã tạo 3 phương án tối ưu');
+      toast.success('Đã tạo 3 phương án tối ưu');
     } catch (err) {
       console.error(err);
       toast.error('Có lỗi khi tạo phương án');

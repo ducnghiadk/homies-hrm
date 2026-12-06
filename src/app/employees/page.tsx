@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import AppShell from '@/components/layout/AppShell'
 import { Avatar } from '@/components/ui/Avatar'
-import { getPositionById, getStoreById, getStoresList, isStoreMatch } from '@/lib/mock-data'
+import { getPositionById, getStoreById, getStoreDisplayName, getStoresList, isStoreMatch } from '@/lib/mock-data'
 import { storeAdapter, employeeAdapter } from '@/lib/adapters'
 import { EmployeeService, getDepartmentName, getDefaultSecondaryPositions } from '@/lib/services/employee-service'
 import { useAuthStore, type AuthUser } from '@/store/auth-store'
@@ -219,8 +219,8 @@ const getDepartmentLabel = (positionId?: string, role?: AuthUser['role']) => {
 }
 
 const getStoreLabel = (storeId?: string) => {
-  const storeName = getStoreById(storeId || '')?.name
-  return storeName ? storeName.replace('Homies Milk Tea - ', '') : 'Chưa phân bổ'
+  const store = getStoreById(storeId || '')
+  return store ? getStoreDisplayName(store) : 'Chưa phân bổ'
 }
 
 export type ColumnKey =
@@ -1363,7 +1363,7 @@ export default function EmployeesPage() {
                       onClick={handleCopyResetInfo}
                       className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-primary-500 text-xs font-semibold text-white shadow-sm hover:bg-primary-600 transition-colors"
                     >
-                      {copiedPassword ? '✓ Đã sao chép vào bộ nhớ tạm' : '📋 Sao chép thông tin tài khoản gửi nhân viên'}
+                      {copiedPassword ? '✓ Đã sao chép vào bộ nhớ tạm' : 'Sao chép thông tin tài khoản gửi nhân viên'}
                     </button>
                     <button
                       type="button"

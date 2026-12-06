@@ -49,6 +49,10 @@ export const PERSISTED_KEYS = [
   'invitation_settings',
   'payroll_payslip_states',
   'payroll_payments',
+  'employee_devices',
+  'store_ip_candidates',
+  'checkin_qr_uses',
+  'checkin_security_meta',
 ] as const
 
 const TABLE_NAME = 'homies_runtime_store'
@@ -114,6 +118,13 @@ function getSupabaseServerConfig(): SupabaseServerConfig {
     key,
     usingServiceRole,
   }
+}
+
+/** Thông tin kết nối Supabase Storage (chỉ khi có khóa service role, không bao giờ trả ra trình duyệt). */
+export function getSupabaseStorageAccess(): { url: string; key: string } | null {
+  const cfg = getSupabaseServerConfig()
+  if (!cfg.configured || !cfg.usingServiceRole) return null
+  return { url: cfg.url, key: cfg.key }
 }
 
 function isInCooldown(): boolean {

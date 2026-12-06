@@ -131,7 +131,7 @@ function LeavePageInner() {
       pendingSubmit.days,
     )
     if (!quotaResult.success) {
-      toast.error('❌ Không thể gửi đơn', { description: quotaResult.error })
+      toast.error('Không thể gửi đơn', { description: quotaResult.error })
       setSubmitDialog(false)
       return
     }
@@ -150,7 +150,7 @@ function LeavePageInner() {
     setRequests(prev => [saved, ...prev.filter(r => r.id !== saved.id)])
     setShowForm(false)
     setSubmitDialog(false)
-    toast.success('📤 Đã gửi đơn xin nghỉ lên máy chủ!', {
+    toast.success('Đã gửi đơn xin nghỉ lên máy chủ!', {
       description: `${pendingSubmit.leave_type_label} • ${pendingSubmit.days} ngày (còn ${quotaResult.quota?.remaining ?? '?'} ngày)`,
     })
     setPendingSubmit(null)
@@ -212,7 +212,7 @@ function LeavePageInner() {
         approved_at: new Date().toISOString(),
       } : r
     ))
-    toast.success('✅ Đã duyệt đơn nghỉ', { description: `Đơn của ${approveDialog.name} đã được duyệt thành công.` })
+    toast.success('Đã duyệt đơn nghỉ', { description: `Đơn của ${approveDialog.name} đã được duyệt thành công.` })
     setApproveDialog({ isOpen: false, id: null, name: '' })
     setIsProcessing(false)
     setRefreshKey(v => v + 1)
@@ -247,7 +247,7 @@ function LeavePageInner() {
         approver_comment: data?.reason || 'Không đủ điều kiện',
       } : r
     ))
-    toast.success('❌ Đã từ chối đơn', {
+    toast.success('Đã từ chối đơn', {
       description: data?.reason ? `Lý do: ${data.reason}` : undefined,
     })
     setRejectDialog({ isOpen: false, id: null, name: '' })
@@ -281,7 +281,7 @@ function LeavePageInner() {
     setRequests(prev => prev.map(r =>
       r.id === cancelDialog.id ? { ...r, status: 'cancelled' as const, updated_at: new Date().toISOString() } : r
     ))
-    toast('🚫 Đã hủy đơn nghỉ. Quota đã hoàn lại.')
+    toast('Đã hủy đơn nghỉ. Quota đã hoàn lại.')
     setCancelDialog({ isOpen: false, id: null })
     setIsProcessing(false)
     setRefreshKey(v => v + 1)
@@ -439,7 +439,7 @@ function LeavePageInner() {
           const req = requests.find(r => r.id === impactPendingId)
           setApproveDialog({ isOpen: true, id: impactPendingId, name: req?.employee_name || '' })
         }}
-        title="⚠️ Cảnh báo thiếu người"
+        title="Cảnh báo thiếu người"
         description={staffingImpact ? [
           `Duyệt đơn này sẽ gây thiếu người ${staffingImpact.affectedDays.filter(d => d.status !== 'ok').length} ngày:`,
           '',

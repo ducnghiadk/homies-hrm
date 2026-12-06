@@ -88,11 +88,11 @@ export default function CareerPathSettingsPage() {
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
         <Link href="/settings" style={{ fontSize: 20, textDecoration: 'none' }}>←</Link>
-        <h1 style={{ fontSize: 18, fontWeight: 700, margin: 0 }}>⚙️ Career Path Settings</h1>
+        <h1 style={{ fontSize: 18, fontWeight: 700, margin: 0 }}>Career Path Settings</h1>
         <div style={{ flex: 1 }} />
         <button onClick={() => setShowLogs(!showLogs)} style={{
           padding: '4px 8px', borderRadius: 6, border: '1px solid #ddd', background: '#fff', fontSize: 11, cursor: 'pointer',
-        }}>📜 Logs</button>
+        }}>Logs</button>
       </div>
 
       {/* Tabs */}
@@ -136,7 +136,7 @@ export default function CareerPathSettingsPage() {
             position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 1001,
             background: '#fff', borderRadius: '16px 16px 0 0', padding: 16, maxHeight: '50vh', overflowY: 'auto',
           }}>
-            <h3 style={{ fontSize: 15, fontWeight: 600, margin: '0 0 10px' }}>📜 Lịch sử thay đổi</h3>
+            <h3 style={{ fontSize: 15, fontWeight: 600, margin: '0 0 10px' }}>Lịch sử thay đổi</h3>
             {logs.slice(0, 20).map(l => (
               <div key={l.id} style={{ padding: 8, borderBottom: '1px solid #f0f0f0', fontSize: 12 }}>
                 <div style={{ fontWeight: 600 }}>{l.description}</div>
@@ -181,7 +181,7 @@ function LevelsTab({ levels, onReload }: { levels: CareerLevel[]; onReload: () =
               padding: '3px 8px', borderRadius: 6, border: '1px solid #ddd', background: level.is_active ? '#e8f5e9' : '#fff',
               fontSize: 10, cursor: 'pointer',
             }}>
-              {level.is_active ? '✅ Bật' : '⬜ Tắt'}
+              {level.is_active ? 'Bật' : 'Tắt'}
             </button>
           </div>
         </div>
@@ -203,7 +203,7 @@ function SkillsTab({ skills, onReload }: { skills: Skill[]; onReload: () => void
       {categories.map(cat => (
         <div key={cat} style={{ marginBottom: 14 }}>
           <div style={{ fontSize: 12, fontWeight: 600, color: '#888', textTransform: 'capitalize', marginBottom: 6 }}>
-            {cat === 'basic' ? '🟢 Cơ bản' : cat === 'advanced' ? '🟠 Nâng cao' : '🟣 Quản lý'}
+            {cat === 'basic' ? 'Cơ bản' : cat === 'advanced' ? 'Nâng cao' : 'Quản lý'}
           </div>
           {skills.filter(s => s.category === cat).map(skill => (
             <div key={skill.id} style={{
@@ -254,7 +254,7 @@ function ConditionsTab({ conditions, levels }: { conditions: PromotionCondition[
 function BuddyTab({ rewards, checklist, onReload }: { rewards: BuddyRewardConfig[]; checklist: TrialChecklistItem[]; onReload: () => void }) {
   return (
     <div>
-      <h2 style={{ fontSize: 14, fontWeight: 600, margin: '0 0 10px' }}>🎁 Phần thưởng Buddy ({rewards.length})</h2>
+      <h2 style={{ fontSize: 14, fontWeight: 600, margin: '0 0 10px' }}>Phần thưởng Buddy ({rewards.length})</h2>
       {rewards.map(r => (
         <div key={r.id} style={{
           padding: '8px 12px', borderRadius: 8, marginBottom: 6,
@@ -275,7 +275,7 @@ function BuddyTab({ rewards, checklist, onReload }: { rewards: BuddyRewardConfig
         </div>
       ))}
 
-      <h2 style={{ fontSize: 14, fontWeight: 600, margin: '20px 0 10px' }}>📝 Checklist thử việc ({checklist.length})</h2>
+      <h2 style={{ fontSize: 14, fontWeight: 600, margin: '20px 0 10px' }}>Checklist thử việc ({checklist.length})</h2>
       {checklist.map(item => (
         <div key={item.id} style={{ padding: '8px 12px', borderRadius: 8, marginBottom: 4, background: '#fff', border: '1px solid #eee', fontSize: 12 }}>
           <div style={{ fontWeight: 600 }}>{item.title} <span style={{ color: '#888', fontWeight: 400 }}>({item.weight}%)</span></div>
@@ -290,7 +290,7 @@ function OnboardingTab({ steps }: { steps: OnboardingStep[]; onReload: () => voi
   const typeIcons: Record<string, string> = { video: '🎬', document: '📄', quiz: '📝', task: '✋', checkin: '📍' };
   return (
     <div>
-      <h2 style={{ fontSize: 14, fontWeight: 600, margin: '0 0 10px' }}>📋 Bước Onboarding ({steps.length})</h2>
+      <h2 style={{ fontSize: 14, fontWeight: 600, margin: '0 0 10px' }}>Bước Onboarding ({steps.length})</h2>
       {steps.map((step, i) => (
         <div key={step.id} style={{
           padding: '8px 12px', borderRadius: 8, marginBottom: 6, background: '#fff', border: '1px solid #eee',
@@ -400,7 +400,7 @@ function GeneralTab({
 
   return (
     <div>
-      <h2 style={{ fontSize: 14, fontWeight: 600, margin: '0 0 10px' }}>⚙️ Cài đặt chung</h2>
+      <h2 style={{ fontSize: 14, fontWeight: 600, margin: '0 0 10px' }}>Cài đặt chung</h2>
       {toggles.map(t => (
         <div key={t.key} style={{
           padding: '10px 12px', borderRadius: 8, marginBottom: 6, background: '#fff', border: '1px solid #eee',
@@ -418,7 +418,7 @@ function GeneralTab({
       ))}
 
       <div style={{ marginTop: 14, padding: 12, borderRadius: 10, background: '#fffaf0', border: '1px solid #f4d7a1' }}>
-        <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 8 }}>📘 Nội quy nhận việc</div>
+        <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 8 }}>Nội quy nhận việc</div>
 
         <FieldRow
           label="Bật flow nội quy"
@@ -637,18 +637,18 @@ function GeneralTab({
       </div>
 
       <div style={{ marginTop: 14, padding: 12, borderRadius: 10, background: '#f8f9ff', border: '1px solid #e8ecff' }}>
-        <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 8 }}>📥 Export / Import</div>
+        <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 8 }}>Export / Import</div>
         <div style={{ display: 'flex', gap: 8 }}>
           <button onClick={onExport} style={{
             flex: 1, padding: '8px 0', borderRadius: 8, border: '1px solid #667eea',
             background: '#fff', color: '#667eea', fontSize: 12, fontWeight: 600, cursor: 'pointer',
-          }}>📤 Export JSON</button>
+          }}>Export JSON</button>
           <label style={{
             flex: 1, padding: '8px 0', borderRadius: 8, border: 'none',
             background: '#667eea', color: '#fff', fontSize: 12, fontWeight: 600, cursor: 'pointer',
             textAlign: 'center',
           }}>
-            📥 Import
+            Import
             <input type="file" accept=".json" onChange={onImport} style={{ display: 'none' }} />
           </label>
         </div>

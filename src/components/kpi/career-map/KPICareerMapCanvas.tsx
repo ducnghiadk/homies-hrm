@@ -232,7 +232,7 @@ function InnerCareerMapCanvas({
     <div className="relative h-full w-full bg-[#F8FAFC]" ref={reactFlowWrapper}>
       {/* Mobile Helper Notice */}
       <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5 rounded-lg bg-[#001D3D]/80 px-2.5 py-1 text-[11px] font-medium text-white shadow-xs backdrop-blur-xs md:hidden pointer-events-none">
-        <span>💡 Chế độ xem: Dùng 2 ngón tay để di chuyển / phóng to (Khóa sửa trên di động)</span>
+        <span>Chế độ xem: Dùng 2 ngón tay để di chuyển / phóng to (Khóa sửa trên di động)</span>
       </div>
 
       <ReactFlow

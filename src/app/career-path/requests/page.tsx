@@ -48,14 +48,14 @@ export default function CareerPathRequestsPage() {
     <div style={{ padding: '16px 16px 80px', maxWidth: 600, margin: '0 auto' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
         <Link href="/career-path/settings" style={{ fontSize: 20, textDecoration: 'none' }}>←</Link>
-        <h1 style={{ fontSize: 18, fontWeight: 700, margin: 0 }}>📨 Yêu cầu</h1>
+        <h1 style={{ fontSize: 18, fontWeight: 700, margin: 0 }}>Yêu cầu</h1>
       </div>
 
       {/* Tabs */}
       <div style={{ display: 'flex', gap: 6, marginBottom: 16 }}>
         {([
-          { id: 'promotions' as RequestTab, label: '🚀 Thăng tiến', count: promoRequests.filter(r => r.status === 'pending').length },
-          { id: 'type_changes' as RequestTab, label: '🔄 Đổi loại NV', count: typeRequests.filter(r => r.status === 'pending').length },
+          { id: 'promotions' as RequestTab, label: 'Thăng tiến', count: promoRequests.filter(r => r.status === 'pending').length },
+          { id: 'type_changes' as RequestTab, label: 'Đổi loại NV', count: typeRequests.filter(r => r.status === 'pending').length },
         ]).map(t => (
           <button key={t.id} onClick={() => setTab(t.id)} style={{
             flex: 1, padding: '10px 0', borderRadius: 10, border: 'none', fontSize: 12, fontWeight: 600,
@@ -91,11 +91,11 @@ export default function CareerPathRequestsPage() {
                 <button onClick={() => handleReviewPromo(r.id, 'approved')} style={{
                   flex: 1, padding: '8px 0', borderRadius: 8, border: 'none', background: '#4caf50',
                   color: '#fff', fontWeight: 600, fontSize: 12, cursor: 'pointer',
-                }}>✅ Duyệt</button>
+                }}>Duyệt</button>
                 <button onClick={() => handleReviewPromo(r.id, 'rejected')} style={{
                   flex: 1, padding: '8px 0', borderRadius: 8, border: '1px solid #f44336', background: '#fff',
                   color: '#f44336', fontWeight: 600, fontSize: 12, cursor: 'pointer',
-                }}>❌ Từ chối</button>
+                }}>Từ chối</button>
               </div>
             </div>
           )))}
@@ -115,11 +115,11 @@ export default function CareerPathRequestsPage() {
                 <button onClick={() => handleReviewType(r.id, 'approved')} style={{
                   flex: 1, padding: '8px 0', borderRadius: 8, border: 'none', background: '#4caf50',
                   color: '#fff', fontWeight: 600, fontSize: 12, cursor: 'pointer',
-                }}>✅ Duyệt</button>
+                }}>Duyệt</button>
                 <button onClick={() => handleReviewType(r.id, 'rejected')} style={{
                   flex: 1, padding: '8px 0', borderRadius: 8, border: '1px solid #f44336', background: '#fff',
                   color: '#f44336', fontWeight: 600, fontSize: 12, cursor: 'pointer',
-                }}>❌ Từ chối</button>
+                }}>Từ chối</button>
               </div>
             </div>
           )))}
@@ -137,7 +137,7 @@ export default function CareerPathRequestsPage() {
       {/* Processed */}
       {processed.length > 0 && (
         <div>
-          <h2 style={{ fontSize: 14, fontWeight: 600, margin: '0 0 10px' }}>📋 Đã xử lý</h2>
+          <h2 style={{ fontSize: 14, fontWeight: 600, margin: '0 0 10px' }}>Đã xử lý</h2>
           {(tab === 'promotions' ? promoRequests : typeRequests).filter(r => r.status !== 'pending').map(r => (
             <div key={r.id} style={{ padding: 10, borderRadius: 8, marginBottom: 4, background: '#f9f9f9', fontSize: 12 }}>
               <span style={{ fontWeight: 600 }}>{empNames[r.employee_id] || r.employee_id}</span>

@@ -44,7 +44,7 @@ export default function EvaluationTimeline({ currentDay, period, editable, onUpd
     <div className="card p-4 space-y-3 animate-fade-in">
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
-          📅 Lịch đánh giá tháng {periodMonth}/{periodYear}
+          Lịch đánh giá tháng {periodMonth}/{periodYear}
         </h3>
         {activePhase && (
           <span className="text-[10px] px-2 py-0.5 rounded-full font-bold" style={{ background: '#dbeafe', color: '#1d4ed8' }}>
@@ -129,7 +129,7 @@ export default function EvaluationTimeline({ currentDay, period, editable, onUpd
       {/* Smart tip */}
       {activePhase && (
         <div className="text-[11px] px-3 py-2 rounded-lg" style={{ background: '#eff6ff', color: '#1e40af' }}>
-          💡 {activePhase.phase === 'self_evaluation'
+          {activePhase.phase === 'self_evaluation'
             ? `Hoàn thành tự đánh giá trước ${activePhase.end_day}/${periodMonth}`
             : activePhase.phase === 'review'
             ? `Hoàn thành review trước ${activePhase.end_day}/${periodMonth}`

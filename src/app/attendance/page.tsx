@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import AppShell from '@/components/layout/AppShell'
 import { useMounted } from '@/hooks/useMounted'
+import { useStores } from '@/hooks/useStores'
 import { 
   mockPositions, 
   mockStores, 
@@ -202,6 +203,9 @@ export default function AttendanceTimesheetPage() {
 
   // Bộ lọc thời gian & chi nhánh
   const [activeStoreId, setActiveStoreId] = useState<string>('store-001')
+  // Danh sách chi nhánh thật từ máy chủ; mặc định mở quán của người dùng (hoặc quán đang hoạt động đầu tiên)
+  const { stores: activeStoreList, allStores, version: storesVersion } = useStores()
+  const [defaultStoreApplied, setDefaultStoreApplied] = useState(false)
   const [selectedPositionId, setSelectedPositionId] = useState<string>('ALL')
   const [searchQuery, setSearchQuery] = useState<string>('')
   const [weekOffset, setWeekOffset] = useState<number>(0)
@@ -266,6 +270,16 @@ export default function AttendanceTimesheetPage() {
 
   // Selector Chi nhánh & Tháng/Năm cho Modal Import
   const [importSelectedStoreId, setImportSelectedStoreId] = useState<string>('store-001')
+  // Lần đầu có danh sách chi nhánh thật: chọn quán của người dùng (hoặc quán đang hoạt động đầu tiên)
+  if (storesVersion !== 0 && !defaultStoreApplied) {
+    setDefaultStoreApplied(true)
+    const ownStore = activeStoreList.find(s => s.id === user?.store_id)
+    const nextStoreId = ownStore?.id || activeStoreList[0]?.id
+    if (nextStoreId && (ownStore || !activeStoreList.some(s => s.id === activeStoreId)) && nextStoreId !== activeStoreId) {
+      setActiveStoreId(nextStoreId)
+      setImportSelectedStoreId(nextStoreId)
+    }
+  }
   const [autoDetectedStoreName, setAutoDetectedStoreName] = useState<string | null>(null)
   const [importSelectedMonth, setImportSelectedMonth] = useState<number>(7)
   const [importSelectedYear, setImportSelectedYear] = useState<number>(2026)
@@ -535,7 +549,7 @@ export default function AttendanceTimesheetPage() {
         const count = (typeof json.synced_from_ipos_count === 'number' && json.synced_from_ipos_count > 0)
           ? json.synced_from_ipos_count
           : (json.count || (Array.isArray(json.data) ? json.data.length : 0))
-        const storeName = syncStoreTarget === 'store-001' ? 'Hồ Bá Phấn' : syncStoreTarget === 'store-002' ? 'Đường 429' : 'Cả 2 chi nhánh (HBP + 429)'
+        const storeName = syncStoreTarget === 'ALL' ? 'Tất cả chi nhánh' : (allStores.find(st => st.id === syncStoreTarget)?.name.replace('Homies Milk Tea - ', '') || syncStoreTarget)
         const srcLabel = json.source === 'ipos_cloud' ? 'đám mây App iPOS' : 'kho dữ liệu máy chủ'
 
         let msg = ''
@@ -546,7 +560,7 @@ export default function AttendanceTimesheetPage() {
         }
 
         setSyncModalMessage({ type: 'success', text: msg })
-        setToastMessage(`⚡ ${msg}`)
+        setToastMessage(`${msg}`)
         setTimeout(() => setToastMessage(null), 4500)
 
         // Cập nhật lại nhãn giờ đồng bộ
@@ -653,9 +667,9 @@ export default function AttendanceTimesheetPage() {
               : (json.count || json.data.length)
             const srcLabel = json.source === 'ipos_cloud' ? 'đám mây App iPOS HRM' : 'kho dữ liệu máy chủ'
             if (count > 0) {
-              setToastMessage(`⚡ Đồng bộ iPOS tức thì thành công: Đã cập nhật ${count} lượt chấm công từ ${srcLabel}!`)
+              setToastMessage(`Đồng bộ iPOS tức thì thành công: Đã cập nhật ${count} lượt chấm công từ ${srcLabel}!`)
             } else {
-              setToastMessage(`⚡ Kết nối iPOS thành công: Chưa có lượt chấm công nào phát sinh trong kỳ đang xem.`)
+              setToastMessage(`Kết nối iPOS thành công: Chưa có lượt chấm công nào phát sinh trong kỳ đang xem.`)
             }
             setTimeout(() => setToastMessage(null), 4000)
           }
@@ -2001,6 +2015,14 @@ export default function AttendanceTimesheetPage() {
                   <span>Đã kết nối Lịch phân ca</span>
                 </Link>
 
+                <Link
+                  href="/attendance/review"
+                  className="px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wide border bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100 transition flex items-center gap-1.5"
+                  title="Xem ảnh, điện thoại, Wi-Fi, vị trí từng lượt chấm công và duyệt điện thoại mới"
+                >
+                  <span>Kiểm tra chấm công</span>
+                </Link>
+
                 <span
                   className="px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wide border bg-emerald-50/80 text-emerald-800 border-emerald-200 flex items-center gap-1.5"
                   title="Hệ thống tự động gom dữ liệu chấm công từ App iPOS điện thoại định kỳ mỗi 10 phút"
@@ -2117,9 +2139,9 @@ export default function AttendanceTimesheetPage() {
                 onChange={e => setActiveStoreId(e.target.value)}
                 className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-bold text-gray-800 shadow-2xs focus:outline-hidden focus:ring-2 focus:ring-[#2F6FA8]"
               >
-                {getStoresList().map(store => (
+                {allStores.map(store => (
                   <option key={store.id} value={store.id}>
-                    {store.name}
+                    {store.name}{store.is_active === false ? ' (tạm dừng)' : ''}
                   </option>
                 ))}
               </select>
@@ -2718,7 +2740,7 @@ export default function AttendanceTimesheetPage() {
                   className="w-full flex items-center justify-center gap-2 rounded-xl bg-amber-50 border border-amber-300 p-2.5 text-xs font-bold text-amber-900 hover:bg-amber-100 transition shadow-2xs cursor-pointer"
                 >
                   <Sparkles size={14} className="text-amber-600" />
-                  <span>⚡ Gán nhanh: Ca phát sinh 18:00 - 23:00 (Miễn phạt đi trễ)</span>
+                  <span>Gán nhanh: Ca phát sinh 18:00 - 23:00 (Miễn phạt đi trễ)</span>
                 </button>
 
                 <div>
@@ -4112,7 +4134,7 @@ export default function AttendanceTimesheetPage() {
                     onChange={e => setSyncStoreTarget(e.target.value)}
                     className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-bold text-gray-800 shadow-2xs focus:border-[#2F6FA8] focus:outline-hidden focus:ring-2 focus:ring-[#2F6FA8]/20"
                   >
-                    <option value="ALL">Tất cả chi nhánh (Hồ Bá Phấn + Đường 429)</option>
+                    <option value="ALL">Tất cả chi nhánh</option>
                     {getStoresList().map(store => (
                       <option key={store.id} value={store.id}>
                         {store.name}

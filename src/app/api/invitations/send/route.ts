@@ -45,6 +45,8 @@ export async function POST(request: NextRequest) {
     const result = await sendInvitationEmail({
       token: invitation.token,
       expiresAt,
+      storeName: (db.stores || []).find((store) => store.id === invitation.store_id)?.name,
+      fallbackAppBaseUrl: request.nextUrl.origin,
       invitation: {
         id: invitation.id,
         full_name: invitation.full_name,

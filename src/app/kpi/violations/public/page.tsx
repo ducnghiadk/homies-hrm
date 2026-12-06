@@ -1290,7 +1290,7 @@ export default function PublicViolationLogPage() {
                       <p className="text-[11px] text-gray-600">{selectedViolation.desc}</p>
                       {selectedViolation.isLockBonus && (
                         <div className="pt-1 text-[10px] font-bold text-rose-800 uppercase tracking-wider">
-                          ⚠️ Vi phạm mức nghiêm trọng: Khóa thưởng BSC kỳ này
+                          Vi phạm mức nghiêm trọng: Khóa thưởng BSC kỳ này
                         </div>
                       )}
                     </div>

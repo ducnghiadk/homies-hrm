@@ -13,7 +13,8 @@ import {
   Trash2,
 } from 'lucide-react'
 import { toast } from 'sonner'
-import { mockStores, mockEmployees } from '@/lib/mock-data'
+import { mockStores, mockEmployees, getStoreDisplayName, getStoresList } from '@/lib/mock-data'
+import { useStores } from '@/hooks/useStores'
 import {
   violationPermissionService,
   type AuthorizedVerifier,
@@ -28,7 +29,8 @@ export default function AuthorizedVerifiersModal({
   isOpen,
   onClose,
 }: AuthorizedVerifiersModalProps) {
-  const [selectedStoreId, setSelectedStoreId] = useState('store-001')
+  const [selectedStoreId, setSelectedStoreId] = useState(() => getStoresList()[0]?.id || '')
+  const { stores: activeStores } = useStores()
   const [verifiers, setVerifiers] = useState<AuthorizedVerifier[]>([])
   const [storePins, setStorePins] = useState<Record<string, string>>({})
   const [editingPin, setEditingPin] = useState('')
@@ -149,28 +151,20 @@ export default function AuthorizedVerifiersModal({
             <Store size={16} className="text-[#2F6FA8]" />
             <span className="text-xs font-bold text-gray-700">Chi nhánh quản lý:</span>
             <div className="flex gap-2 ml-auto">
-              <button
-                type="button"
-                onClick={() => setSelectedStoreId('store-001')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
-                  selectedStoreId === 'store-001'
-                    ? 'bg-[#2F6FA8] text-white shadow-2xs'
-                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                }`}
-              >
-                Hồ Bá Phấn (HBP)
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelectedStoreId('store-002')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
-                  selectedStoreId === 'store-002'
-                    ? 'bg-[#2F6FA8] text-white shadow-2xs'
-                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                }`}
-              >
-                Chi nhánh 429
-              </button>
+              {activeStores.map((store) => (
+                <button
+                  key={store.id}
+                  type="button"
+                  onClick={() => setSelectedStoreId(store.id)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                    selectedStoreId === store.id
+                      ? 'bg-[#2F6FA8] text-white shadow-2xs'
+                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  }`}
+                >
+                  {getStoreDisplayName(store)}
+                </button>
+              ))}
             </div>
           </div>
         </div>

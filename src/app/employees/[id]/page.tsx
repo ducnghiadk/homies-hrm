@@ -8,7 +8,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import AppShell from '@/components/layout/AppShell'
 import ProfileOverviewTab from '@/components/employee-profile/ProfileOverviewTab'
 import CareerGradeProfileCard from '@/components/career-path-v7/CareerGradeProfileCard'
-import { getPositionById, getStoreById, mockAttendances, mockPositions, mockStores } from '@/lib/mock-data'
+import { getPositionById, getStoreById, mockAttendances, mockPositions } from '@/lib/mock-data'
+import { useStores, storeOptionsWithCurrent } from '@/hooks/useStores'
 import { ContractService, CONTRACT_STATUS_META, type EmployeeContract } from '@/lib/services/contract-service'
 import { EmployeeService, getDepartmentName } from '@/lib/services/employee-service'
 import { employeeAdapter } from '@/lib/adapters'
@@ -277,6 +278,7 @@ const buildEditForm = (employee: AuthUser, profile?: EmployeeProfileExtras): Edi
 
 export default function EmployeeDetailPage() {
   const { user, isAuthenticated, hasHydrated } = useAuthStore()
+  const { stores: activeStores, allStores } = useStores()
   const router = useRouter()
   const params = useParams()
   const searchParams = useSearchParams()
@@ -766,7 +768,7 @@ export default function EmployeeDetailPage() {
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-gray-400">Chi nhánh:</span>
-                  <span className="font-semibold text-gray-800">{getStoreDisplayName(store?.name)}</span>
+                  <span className="font-semibold text-gray-800">{getStoreDisplayName(store?.name)}{store?.is_active === false ? ' (tạm dừng)' : ''}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-gray-400">Ngày vào làm:</span>
@@ -1134,8 +1136,8 @@ export default function EmployeeDetailPage() {
                         onChange={e => setEditForm({ ...editForm, store_id: e.target.value })}
                         className={getInputClassName(false)}
                       >
-                        {mockStores.map(s => (
-                          <option key={s.id} value={s.id}>{s.name.replace('Homies Milk Tea - ', '')}</option>
+                        {storeOptionsWithCurrent(activeStores, allStores, editForm.store_id).map(s => (
+                          <option key={s.id} value={s.id}>{s.name.replace('Homies Milk Tea - ', '')}{s.is_active === false ? ' (tạm dừng)' : ''}</option>
                         ))}
                       </select>
                     </FormField>
@@ -1233,7 +1235,7 @@ export default function EmployeeDetailPage() {
                         </p>
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                        {mockStores
+                        {activeStores
                           .filter(s => s.id !== editForm.store_id)
                           .map(s => {
                             const isChecked = editForm.secondary_store_ids.includes(s.id)
@@ -1265,7 +1267,7 @@ export default function EmployeeDetailPage() {
                                   }}
                                   className="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500 cursor-pointer"
                                 />
-                                <span>📍 {cleanName}</span>
+                                <span>{cleanName}</span>
                               </label>
                             )
                           })}
@@ -1528,7 +1530,7 @@ export default function EmployeeDetailPage() {
                       onClick={handleCopyResetInfo}
                       className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-primary-500 text-xs font-semibold text-white shadow-sm hover:bg-primary-600 transition-colors"
                     >
-                      {copiedPassword ? '✓ Đã sao chép vào bộ nhớ tạm' : '📋 Sao chép thông tin tài khoản gửi nhân viên'}
+                      {copiedPassword ? '✓ Đã sao chép vào bộ nhớ tạm' : 'Sao chép thông tin tài khoản gửi nhân viên'}
                     </button>
                     <button
                       type="button"

@@ -154,7 +154,7 @@ function QuotaItem({
       {!isUnlimited && (
         <div className="mt-2 space-y-0.5 text-[10px]">
           {quota.used > 0 && (
-            <div className="text-gray-500">✅ Đã dùng: <span className="font-medium" style={{ color: info.colorHex }}>{quota.used}</span></div>
+            <div className="text-gray-500">Đã dùng: <span className="font-medium" style={{ color: info.colorHex }}>{quota.used}</span></div>
           )}
           {showPending && quota.pending > 0 && (
             <div className="text-warning-600 font-medium">⏳ Chờ duyệt: {quota.pending}</div>
@@ -163,7 +163,7 @@ function QuotaItem({
             'font-medium',
             isLow ? 'text-error-600' : isMedium ? 'text-warning-600' : 'text-gray-500'
           )}>
-            📊 Còn lại: {quota.remaining}
+            Còn lại: {quota.remaining}
           </div>
         </div>
       )}

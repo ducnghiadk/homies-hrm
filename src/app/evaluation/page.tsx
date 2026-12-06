@@ -97,7 +97,7 @@ export default function EvaluationPage() {
               <span className="ml-1.5 px-1.5 py-0.5 rounded-full text-[9px]" style={{
                 background: c.status==='active' ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.1)'
               }}>
-                {c.status==='active' ? '🟢 Active' : '✅ Done'}
+                {c.status==='active' ? 'Active' : 'Done'}
               </span>
             </button>
           ))}
@@ -132,7 +132,7 @@ export default function EvaluationPage() {
         {/* My Result */}
         {myResult && (
           <div className="card-elevated p-5 text-center animate-slide-up" style={{animationDelay:'0.1s'}}>
-            <h3 className="text-sm font-bold mb-3">📊 Kết quả của tôi</h3>
+            <h3 className="text-sm font-bold mb-3">Kết quả của tôi</h3>
             <RadarChart self={myResult.self_scores} manager={myResult.manager_scores} peer={myResult.peer_scores}/>
             <div className="flex gap-4 justify-center mt-2">
               {[{c:'#F6C85F',l:'Tự đánh giá'},{c:'#1E9E57',l:'Cấp trên'},{c:'#2F6FA8',l:'Đồng nghiệp'}].map(({c,l})=>(
@@ -151,7 +151,7 @@ export default function EvaluationPage() {
         {/* All Results (for managers) */}
         {user.role !== 'employee' && (
           <div className="space-y-2 animate-slide-up" style={{animationDelay:'0.15s'}}>
-            <h3 className="text-sm font-bold">👥 Kết quả team</h3>
+            <h3 className="text-sm font-bold">Kết quả team</h3>
             {cycleResults.sort((a,b)=>b.final_score-a.final_score).map(result => {
               const emp = getEmployeeById(result.employee_id)
               const isExpanded = expandedEmp === result.id
