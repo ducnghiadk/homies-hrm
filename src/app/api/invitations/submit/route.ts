@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { isInvitationExpired } from '@/lib/invitations/invitation-settings'
 import { getServerDb, saveServerDb } from '@/lib/server/db'
 
 export async function POST(req: NextRequest) {
@@ -18,7 +19,7 @@ export async function POST(req: NextRequest) {
       db.invitations = []
     }
 
-    const index = db.invitations.findIndex((item) => item.token === token || item.id === token)
+    const index = db.invitations.findIndex((item) => item.token === token)
     if (index === -1) {
       return NextResponse.json(
         { success: false, error: 'Không tìm thấy hồ sơ lời mời tương ứng để nộp.' },
@@ -35,12 +36,27 @@ export async function POST(req: NextRequest) {
       )
     }
 
+    if (current.status === 'rejected' || current.status === 'cancelled') {
+      return NextResponse.json(
+        { success: false, error: 'Lời mời này đã bị hủy, không thể nộp hồ sơ.' },
+        { status: 400 }
+      )
+    }
+
+    if (isInvitationExpired(current.expires_at)) {
+      return NextResponse.json(
+        { success: false, error: 'Link mời đã hết hạn. Vui lòng liên hệ quản lý Homies để được gửi lại link mới.', status: 'expired' },
+        { status: 400 }
+      )
+    }
+
     // Cập nhật thông tin ứng viên tự điền
     const updated = {
       ...current,
       full_name: formData.full_name?.trim() || current.full_name,
       phone: formData.phone?.trim() || current.phone,
-      email: formData.email?.trim()?.toLowerCase() || current.email,
+      // Email do quản lý nhập khi mời; ứng viên không tự đổi để tránh chiếm tài khoản người khác
+      email: current.email,
       date_of_birth: formData.date_of_birth || current.date_of_birth,
       gender: formData.gender || current.gender,
       address: formData.address?.trim() || current.address,
@@ -57,9 +73,10 @@ export async function POST(req: NextRequest) {
       bank_account_number: formData.bank_account_number?.trim() || current.bank_account_number,
       bank_account_name: formData.bank_account_name?.trim()?.toUpperCase() || current.bank_account_name,
       policy_agreed: Boolean(formData.policy_agreed),
-      notes: formData.candidate_notes?.trim() || current.notes,
+      // Ghi chú nội bộ của quản lý giữ nguyên; ứng viên chỉ ghi vào ô ghi chú của mình
       candidate_notes: formData.candidate_notes?.trim() || current.candidate_notes,
       status: 'submitted' as const,
+      revision_request_note: undefined,
       submitted_at: new Date().toISOString(),
     }
 

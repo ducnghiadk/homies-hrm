@@ -25,10 +25,9 @@ const DEPARTMENT_OPTIONS = [
 ]
 
 const EMPLOYEE_TYPE_OPTIONS = [
-  { value: 'full_time', label: 'Full-time' },
-  { value: 'part_time', label: 'Part-time' },
-  { value: 'seasonal', label: 'Thời vụ' },
-  { value: 'intern', label: 'Thực tập' },
+  { value: '', label: 'Chọn hình thức làm việc' },
+  { value: 'part_time', label: 'Part-time (bán thời gian, lương theo giờ)' },
+  { value: 'full_time', label: 'Full-time (toàn thời gian, lương tháng)' },
 ]
 
 const JOB_LEVEL_OPTIONS = ['L0', 'L1', 'L2', 'L3', 'L4', 'L5']
@@ -230,7 +229,7 @@ export function InvitationFormPanels({
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <div>
               <label className="mb-1.5 block text-sm font-medium text-gray-700">
-                Loại nhân viên <span className="text-red-500">*</span>
+                Hình thức làm việc <span className="text-red-500">*</span>
               </label>
               <select
                 value={form.employee_type}
@@ -293,21 +292,43 @@ export function InvitationFormPanels({
 
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div>
-              <label className="mb-1.5 block text-sm font-medium text-gray-700">
-                Mức lương chính thức <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="number"
-                min="0"
-                value={form.official_salary}
-                onChange={(event) => onUpdate('official_salary', event.target.value)}
-                className={`w-full rounded-xl border px-4 py-2.5 transition-all focus:border-transparent focus:outline-none focus:ring-2 focus:ring-primary-500 ${
-                  errors.official_salary ? 'border-red-300 bg-red-50' : 'border-gray-200'
-                }`}
-              />
-              {errors.official_salary && <p className="mt-1 text-xs text-red-500">{errors.official_salary}</p>}
-            </div>
+            {form.employee_type === 'part_time' ? (
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                  Lương theo giờ (đồng/giờ) <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  value={form.hourly_rate}
+                  onChange={(event) => onUpdate('hourly_rate', event.target.value)}
+                  className={`w-full rounded-xl border px-4 py-2.5 transition-all focus:border-transparent focus:outline-none focus:ring-2 focus:ring-primary-500 ${
+                    errors.hourly_rate ? 'border-red-300 bg-red-50' : 'border-gray-200'
+                  }`}
+                />
+                {errors.hourly_rate && <p className="mt-1 text-xs text-red-500">{errors.hourly_rate}</p>}
+              </div>
+            ) : form.employee_type === 'full_time' ? (
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                  Lương tháng (đồng/tháng) <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  value={form.official_salary}
+                  onChange={(event) => onUpdate('official_salary', event.target.value)}
+                  className={`w-full rounded-xl border px-4 py-2.5 transition-all focus:border-transparent focus:outline-none focus:ring-2 focus:ring-primary-500 ${
+                    errors.official_salary ? 'border-red-300 bg-red-50' : 'border-gray-200'
+                  }`}
+                />
+                {errors.official_salary && <p className="mt-1 text-xs text-red-500">{errors.official_salary}</p>}
+              </div>
+            ) : (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                Chọn Part-time hoặc Full-time ở trên để nhập lương.
+              </div>
+            )}
 
             <div>
               <label className="mb-1.5 block text-sm font-medium text-gray-700">Mức lương KPI</label>

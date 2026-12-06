@@ -7,6 +7,12 @@ import { isRealDbMode } from './repository-config'
 import { EmployeeService, getDepartmentName } from '../services/employee-service'
 import type { AuthUser } from '@/store/auth-store'
 import { supabase, isSupabaseConfigured } from '../supabase'
+import {
+  PAYROLL_PROFILE_FIELDS,
+  mapServerEmployeeToPayrollRow,
+  type ServerEmployeeLike,
+  type ServerPayrollProfile,
+} from '../payroll/server-employee-payroll'
 
 const ORG_DEFAULT_ID = 'a0000000-0000-0000-0000-000000000001'
 
@@ -110,6 +116,8 @@ export type PayrollEmployeeDbRow = {
   chuc_vu_ten: string
   cua_hang_ten: string
   ngay_nghi_viec?: string | null
+  /** Thuế / bảo hiểm riêng từng người lưu trên máy chủ. */
+  payroll_profile?: ServerPayrollProfile
 }
 
 export type PayrollEmployeeReadResult = {
@@ -307,34 +315,6 @@ const mapRowToAuthUser = (row: Record<string, unknown>): AuthUser => {
   } as AuthUser
 }
 
-function readRelationObject(value: unknown): Record<string, unknown> {
-  if (Array.isArray(value)) return (value[0] as Record<string, unknown>) || {}
-  return (value as Record<string, unknown>) || {}
-}
-
-function mapPayrollEmployeeRow(row: Record<string, unknown>): PayrollEmployeeDbRow {
-  const position = readRelationObject(row.chuc_vu)
-  const store = readRelationObject(row.cua_hang)
-
-  return {
-    id: String(row.id || ''),
-    ma_nhan_vien: String(row.ma_nhan_vien || ''),
-    ho_ten: String(row.ho_ten || ''),
-    chuc_vu_id: String(row.chuc_vu_id || ''),
-    cua_hang_id: String(row.cua_hang_id || ''),
-    muc_luong_co_ban: Number(row.muc_luong_co_ban || 0),
-    trang_thai: String(row.trang_thai || ''),
-    vai_tro: String(row.vai_tro || ''),
-    loai_hop_dong: String(row.loai_hop_dong || 'toan_thoi_gian'),
-    tham_gia_bao_hiem: row.tham_gia_bao_hiem !== false,
-    so_nguoi_phu_thuoc: Number(row.so_nguoi_phu_thuoc) || 0,
-    chuc_vu_luong_co_ban: Number(position.luong_co_ban || 0),
-    chuc_vu_ten: String(position.ten || ''),
-    cua_hang_ten: String(store.ten || ''),
-    ngay_nghi_viec: row.ngay_nghi_viec ? String(row.ngay_nghi_viec) : null,
-  }
-}
-
 const mapAuthUserToDbPayload = (emp: Partial<AuthUser>) => {
   const storeId = STORE_ID_MAP[emp.store_id || ''] || emp.store_id || STORE_ID_MAP['store-001']
   const positionId = POSITION_ID_MAP[emp.position_id || ''] || emp.position_id || POSITION_ID_MAP['pos-007']
@@ -421,6 +401,29 @@ export interface EmployeeAdapter {
   deleteEmployee: (id: string, currentUser?: AuthUser) => Promise<boolean>
 }
 
+/**
+ * Bảng lương đọc danh sách nhân viên trên máy chủ (/api/employees) — cùng một nguồn
+ * với chấm công, lời mời và hồ sơ nhân sự. Không đọc bảng nhan_vien cũ trên Supabase.
+ */
+async function readPayrollEmployeesFromServer(): Promise<PayrollEmployeeReadResult> {
+  if (typeof window === 'undefined') return { employees: [], coLoi: false }
+  try {
+    const res = await fetch('/api/employees', { cache: 'no-store' })
+    const json = await res.json().catch(() => null)
+    if (!res.ok || !json?.success || !Array.isArray(json.data)) {
+      const message = typeof json?.error === 'string' && json.error ? json.error : 'LOI_DOC_NHAN_VIEN_PAYROLL'
+      return { employees: [], coLoi: true, loi: message }
+    }
+    const employees = (json.data as ServerEmployeeLike[])
+      .map(item => mapServerEmployeeToPayrollRow(item))
+      .filter(employee => employee.id)
+    return { employees, coLoi: false }
+  } catch (error) {
+    console.error('[EmployeeAdapter] Error fetching payroll employees:', error)
+    return { employees: [], coLoi: true, loi: error instanceof Error ? error.message : 'LOI_DOC_NHAN_VIEN_PAYROLL' }
+  }
+}
+
 export const employeeAdapter: EmployeeAdapter = {
   async getAllEmployees(currentUser?: AuthUser): Promise<AuthUser[]> {
     // 1. Ưu tiên đọc trực tiếp từ Database máy chủ (/api/employees)
@@ -502,76 +505,17 @@ export const employeeAdapter: EmployeeAdapter = {
   },
 
   async getPayrollEmployees(): Promise<PayrollEmployeeReadResult> {
-    if (!isSupabaseConfigured || !isRealDbMode()) return { employees: [], coLoi: false }
-
-    try {
-      const { data, error } = await supabase
-        .from('nhan_vien')
-        .select([
-          'id',
-          'ma_nhan_vien',
-          'ho_ten',
-          'chuc_vu_id',
-          'cua_hang_id',
-          'muc_luong_co_ban',
-          'trang_thai',
-          'vai_tro',
-          'loai_hop_dong',
-          'tham_gia_bao_hiem',
-          'so_nguoi_phu_thuoc',
-          'chuc_vu:chuc_vu_id ( ten, luong_co_ban )',
-          'cua_hang:cua_hang_id ( ten )',
-        ].join(', '))
-        .in('trang_thai', ['hoat_dong', 'thu_viec', 'da_nghi_viec'])
-        .order('ma_nhan_vien', { ascending: true })
-
-      if (error) {
-        console.error('[EmployeeAdapter] Error fetching payroll employees:', error)
-        return { employees: [], coLoi: true, loi: error.message || 'LOI_DOC_NHAN_VIEN_PAYROLL' }
-      }
-
-      return { employees: ((data || []) as unknown as Record<string, unknown>[]).map(row => mapPayrollEmployeeRow(row)), coLoi: false }
-    } catch (error) {
-      console.error('[EmployeeAdapter] Error fetching payroll employees:', error)
-      return { employees: [], coLoi: true, loi: error instanceof Error ? error.message : 'LOI_DOC_NHAN_VIEN_PAYROLL' }
-    }
+    return readPayrollEmployeesFromServer()
   },
 
   async getPayrollEmployeesByIds(ids: string[]): Promise<PayrollEmployeeReadResult> {
-    if (!isSupabaseConfigured || !isRealDbMode() || ids.length === 0) return { employees: [], coLoi: false }
-
-    try {
-      const { data, error } = await supabase
-        .from('nhan_vien')
-        .select([
-          'id',
-          'ma_nhan_vien',
-          'ho_ten',
-          'chuc_vu_id',
-          'cua_hang_id',
-          'muc_luong_co_ban',
-          'trang_thai',
-          'vai_tro',
-          'loai_hop_dong',
-          'tham_gia_bao_hiem',
-          'so_nguoi_phu_thuoc',
-          'ngay_nghi_viec',
-          'chuc_vu:chuc_vu_id ( ten, luong_co_ban )',
-          'cua_hang:cua_hang_id ( ten )',
-        ].join(', '))
-        .in('id', ids)
-        .neq('trang_thai', 'da_nghi_viec')
-        .order('ma_nhan_vien', { ascending: true })
-
-      if (error) {
-        console.error('[EmployeeAdapter] Error fetching payroll employees by ids:', error)
-        return { employees: [], coLoi: true, loi: error.message || 'LOI_DOC_NHAN_VIEN_PAYROLL_THEO_ID' }
-      }
-
-      return { employees: ((data || []) as unknown as Record<string, unknown>[]).map(row => mapPayrollEmployeeRow(row)), coLoi: false }
-    } catch (error) {
-      console.error('[EmployeeAdapter] Error fetching payroll employees by ids:', error)
-      return { employees: [], coLoi: true, loi: error instanceof Error ? error.message : 'LOI_DOC_NHAN_VIEN_PAYROLL_THEO_ID' }
+    if (ids.length === 0) return { employees: [], coLoi: false }
+    const result = await readPayrollEmployeesFromServer()
+    if (result.coLoi) return result
+    const wanted = new Set(ids)
+    return {
+      employees: result.employees.filter(employee => wanted.has(employee.id) && employee.trang_thai !== 'da_nghi_viec'),
+      coLoi: false,
     }
   },
 
@@ -798,6 +742,12 @@ export const employeeAdapter: EmployeeAdapter = {
           body: JSON.stringify({
             id: localUpdated.id,
             ...empData,
+            // Ô thuế / bảo hiểm để trống thì gửi null để máy chủ xóa giá trị cũ
+            ...Object.fromEntries(
+              PAYROLL_PROFILE_FIELDS
+                .filter(field => field in empData && empData[field] === undefined)
+                .map(field => [field, null]),
+            ),
             full_name: localUpdated.full_name,
             email: localUpdated.email,
           }),

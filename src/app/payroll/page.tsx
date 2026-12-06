@@ -188,6 +188,9 @@ type ApiSalarySlip = {
   net_salary?: number
   total_hours?: number
   status?: string
+  gross_salary?: number
+  insurance?: number
+  tax?: number
 }
 
 type LegacyPayrollSlip = {
@@ -367,11 +370,18 @@ export default function PayrollPage() {
     setBonusOverrides(saved.bonusOverrides)
     setDeductionOverrides(saved.deductionOverrides)
 
-    payrollAdapter.getPaymentStatuses(selectedPeriod).then(statuses => {
-      if (isMounted) {
-        setStatusOverrides({ ...saved.statusOverrides, ...statuses })
-        setStatusPeriod(selectedPeriod)
+    // Số chính thức (trạng thái gửi phiếu, phiếu cộng/trừ, đã thanh toán) lấy từ máy chủ;
+    // bản sao trên trình duyệt chỉ dùng khi không đọc được máy chủ.
+    payrollAdapter.getServerPeriodOverrides(selectedPeriod).then(server => {
+      if (!isMounted) return
+      if (server) {
+        setBonusOverrides(server.bonusOverrides)
+        setDeductionOverrides(server.deductionOverrides)
+        setStatusOverrides(server.statusOverrides)
+      } else {
+        setStatusOverrides(saved.statusOverrides)
       }
+      setStatusPeriod(selectedPeriod)
     })
 
     return () => { isMounted = false }
@@ -462,10 +472,10 @@ export default function PayrollPage() {
                 bhxh: 0,
                 bhyt: 0,
                 bhtn: 0,
-                total_insurance: 0,
+                total_insurance: s.insurance || 0,
                 taxable_income: 0,
-                tax: 0,
-                gross_salary: s.net_salary || 0,
+                tax: s.tax || 0,
+                gross_salary: s.gross_salary || s.net_salary || 0,
                 net_salary: s.net_salary || 0,
                 locked_net: s.net_salary || 0,
                 kpi_salary: 0,

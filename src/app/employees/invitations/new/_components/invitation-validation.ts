@@ -48,16 +48,20 @@ export function validateInvitationForm(form: InvitationFormData): InvitationForm
     errors.department_name = 'Vui lòng chọn bộ phận'
   }
 
-  if (!form.employee_type) {
-    errors.employee_type = 'Vui lòng chọn loại nhân viên'
+  if (form.employee_type !== 'part_time' && form.employee_type !== 'full_time') {
+    errors.employee_type = 'Vui lòng chọn Part-time (bán thời gian) hoặc Full-time (toàn thời gian)'
   }
 
   if (!form.job_level.trim()) {
     errors.job_level = 'Vui lòng chọn level'
   }
 
-  if (!form.official_salary || Number(form.official_salary) <= 0) {
-    errors.official_salary = 'Vui lòng nhập lương chính thức'
+  if (form.employee_type === 'full_time' && (!form.official_salary || Number(form.official_salary) <= 0)) {
+    errors.official_salary = 'Vui lòng nhập lương tháng cho nhân viên Full-time'
+  }
+
+  if (form.employee_type === 'part_time' && (!form.hourly_rate || Number(form.hourly_rate) <= 0)) {
+    errors.hourly_rate = 'Vui lòng nhập lương theo giờ cho nhân viên Part-time'
   }
 
   if (Number(form.kpi_salary) < 0) {

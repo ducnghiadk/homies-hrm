@@ -66,6 +66,7 @@ Muc tieu: vao dung diem sua, giam doc full file, giam token.
   + `src/components/contracts/SignaturePadModal.tsx`: bang ve cam ung ngon tay ky dien tu tren dien thoai va may tinh.
   + `src/components/contracts/ContractPrintA4Modal.tsx`: xem truoc va in an hop dong A4 chuan phap ly luu tru thanh tra lao dong.
   + `src/app/api/payroll/policy/route.ts`: GET doc / POST (CEO, HR) luu toan bo Cai dat luong tren may chu (`payroll_policy`) de moi may dung chung mot cau hinh.
+  + `src/lib/payroll/server-employee-payroll.ts`: ham thuan doc ho so nhan vien tren may chu cho bang luong (hinh thuc PT/FT, ho so thue/bao hiem rieng) (co test).
   + `src/app/api/payroll/tax-settings/route.ts`: GET doc / POST (CEO, HR) luu cai dat thue TNCN tren may chu (`payroll_tax_settings`), dung cho tam khau tru thue thuong BSC.
   + `src/lib/payroll/pit.ts`: ham thue TNCN thuan dung chung (giam tru, bieu luy tien, khau tru 10% part-time, mien thue phan chenh tang ca, tam khau tru thue thuong).
   + `src/components/payroll/HolidaySettingsPanel.tsx`: khoi danh sach ngay le, Tet trong `/settings/payroll` (luu `holidays` trong Cai dat luong, nut dien goi y 2026).
@@ -78,6 +79,10 @@ Muc tieu: vao dung diem sua, giam doc full file, giam token.
   + `src/lib/kpi/server-kpi-repository.ts`: kho KPI/danh gia dong nghiep phia trinh duyet goi 2 API tren; `src/lib/kpi/starter-draft.ts`: ban nhap KPI dau tien de trong; `src/components/kpi/KpiServerSetupPanel.tsx`: man bat dau/chuyen du lieu cu tai `/kpi/settings`.
   + `src/app/api/kpi/incidents/route.ts`: GET & POST ho so vi pham ky luat cham cong va su co van hanh dong bo giua CSDL server va So loi KPI.
   + `src/app/payroll/lock/route.ts`: POST khoa so bang luong thang (chi CEO / HR Admin).
+  + `src/app/api/payroll/lock/route.ts` + `src/lib/payroll/payroll-lock.ts` (co test): khoa so / mo khoa ky luong tren may chu (thay bang Supabase `ky_luong`).
+  + `src/app/api/payroll/payslip-state/route.ts` + `src/lib/payroll/payslip-state.ts` (co test): trang thai phieu luong, phieu cong/tru, xac nhan & hoan tac thanh toan tren may chu.
+  + `src/lib/adapters/repository-config.ts`: trinh duyet khong doc/ghi thang Supabase; moi du lieu di qua `/api/*`. Tep dong quyen: `supabase/migrations/20261201_rls_lockdown_part_a_unused_tables.sql`, `..._part_b_app_tables.sql`.
+  + `/api/requests` nay luu ca don nghi phep (loai nghi, ngay, nua ngay, giay to) va thao tac huy don; `src/lib/adapters/leave-adapter.ts` chi goi may chu.
   + `src/app/checkin/kiosk/page.tsx`: man hinh Kiosk QR Code dong full-screen quay bar.
   + `src/app/stores/page.tsx`: quan ly danh sach 2 co so Homies (HBP & 429) kem toa do GPS va ban kinh.
   + `src/components/scheduling/MobileQuickAssignDrawer.tsx`: nut bam noi va modal gan ca nhanh 1-cham tren Mobile.
@@ -163,6 +168,13 @@ Muc tieu: vao dung diem sua, giam doc full file, giam token.
   + `src/app/api/invitations/form/route.ts`: GET doc thong tin loi moi theo token cho ung vien mo link tu email.
   + `src/app/api/invitations/submit/route.ts`: POST luu toan bo ho so ung vien tu dien vao CSDL server (chuyen status thanh submitted).
   + `src/app/api/invitations/[id]/approve/route.ts`: POST duyet ho so, tu sinh ma NVxxxx ke tiep, tao nhan vien vao db.employees voi pass 123456.
+  + `src/app/api/invitations/[id]/status/route.ts`: POST tu choi / yeu cau bo sung / huy / danh dau da chia se link (bat dau tinh han link).
+  + `src/app/api/invitations/settings/route.ts`: GET/PUT cai dat loi moi (han dung link, quyen moi/duyet cua quan ly cua hang).
+  + `src/lib/invitations/invitation-settings.ts` (co test): ham thuan cai dat loi moi, quyen theo vai tro, tinh han link.
+  + `src/lib/server/invitation-access.ts`: kiem tra quyen moi/duyet theo cai dat + chi nhanh.
+  + `src/lib/services/employees/invitation-server-client.ts`: phia trinh duyet goi cac API loi moi, dong bo ban sao hien thi.
+  + `src/app/employees/invitations/_components/InvitationLinkSettingsCard.tsx`: o cai dat han dung link (CEO/HR).
+  + `src/components/settings/InvitationPermissionsPanel.tsx`: 2 cong tac quyen moi/duyet trong `/settings/permissions`.
   + `src/app/employees/invitations/page.tsx`: quan ly loi moi, danh sach cho duyet va dong bo phe duyet may chu.
   + `src/app/employees/invitations/new/page.tsx`: tao loi moi moi gui email.
   + `src/app/employees/invitations/form/page.tsx`: bieu mau Mobile-First 5 khoi F&B cho ung vien tu dien.

@@ -21,6 +21,7 @@ import { employeeAdapter, type PayrollEmployeeDbRow } from './adapters/employee-
 import { getEffectiveHourlyRate, calculateHourlyEarnings } from './payroll/payroll-calculator'
 import { careerAllowancesFor, fetchCareerPayPlans } from './career-path/payroll-link'
 import { computeLatePenalties, type LatePenaltySettings } from './payroll/late-penalty'
+import type { ServerPayrollProfile } from './payroll/server-employee-payroll'
 import { EmployeeService } from './services/employee-service'
 
 // ══════════════════════════════════════
@@ -1083,6 +1084,22 @@ export function countPaidHolidayOffDays(
 }
 
 /** Thông tin thuế khai trong hồ sơ nhân viên (thời hạn hợp đồng, cam kết 08, người phụ thuộc). */
+/** Hồ sơ thuế / bảo hiểm lưu trên máy chủ được ưu tiên hơn bản lưu trên trình duyệt (chỉ ô đã nhập). */
+export function mergeServerTaxProfile(
+  local: ReturnType<typeof getEmployeeTaxProfile>,
+  server?: ServerPayrollProfile,
+): ReturnType<typeof getEmployeeTaxProfile> {
+  if (!server) return local
+  return {
+    contractTerm: server.pit_contract_term ?? local.contractTerm,
+    pitCommitment08: server.pit_commitment_08 ?? local.pitCommitment08,
+    dependents: server.dependents_count ?? local.dependents,
+    insuranceSalary: server.insurance_salary ?? local.insuranceSalary,
+    weeklyRestDays: server.weekly_rest_days ?? local.weeklyRestDays,
+    contractInsuranceAllowances: server.contract_insurance_allowances ?? local.contractInsuranceAllowances,
+  }
+}
+
 export function getEmployeeTaxProfile(employeeId: string): Pick<PayrollInput, 'contractTerm' | 'pitCommitment08' | 'dependents' | 'insuranceSalary' | 'weeklyRestDays' | 'contractInsuranceAllowances'> {
   try {
     const profile = EmployeeService.getEmployeeById(employeeId)
@@ -1619,18 +1636,19 @@ export async function calculatePayrollBatchAsync(
       const payrollEmp = payrollEmployees.find(employee => employee.id === emp.id)
       const empPos = dbPositions.find(p => p.id === emp.position_id)
       const empStore = dbStores.find(s => s.id === emp.store_id)
+      const taxProfile = mergeServerTaxProfile(getEmployeeTaxProfile(emp.id), payrollEmp?.payroll_profile)
       const result = calculatePayroll({
         employeeId: emp.id,
         periodStart,
         periodEnd,
         fnbAllocations,
         contractType: payrollEmp?.loai_hop_dong,
-        contractTerm: getEmployeeTaxProfile(emp.id).contractTerm,
-        pitCommitment08: getEmployeeTaxProfile(emp.id).pitCommitment08,
-        insuranceSalary: getEmployeeTaxProfile(emp.id).insuranceSalary,
-        contractInsuranceAllowances: getEmployeeTaxProfile(emp.id).contractInsuranceAllowances,
+        contractTerm: taxProfile.contractTerm,
+        pitCommitment08: taxProfile.pitCommitment08,
+        insuranceSalary: taxProfile.insuranceSalary,
+        contractInsuranceAllowances: taxProfile.contractInsuranceAllowances,
         hasInsurance: payrollEmp?.tham_gia_bao_hiem ?? undefined,
-        dependents: payrollEmp?.so_nguoi_phu_thuoc ?? undefined,
+        dependents: payrollEmp?.so_nguoi_phu_thuoc ?? taxProfile.dependents,
         employee: emp,
         position: empPos,
         store: empStore,
@@ -1638,7 +1656,7 @@ export async function calculatePayrollBatchAsync(
         attendanceSummary: summarizeAttendanceRecords(
           attendanceRecords.filter(record => record.employee_id === emp.id),
           otThreshold,
-          getEmployeeTaxProfile(emp.id).weeklyRestDays,
+          taxProfile.weeklyRestDays,
         ),
       })
       return {

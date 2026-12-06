@@ -2,6 +2,7 @@
 
 import { ArrowLeft, ArrowRight, CheckCircle, User, UserPlus, Users } from 'lucide-react'
 import AppShell from '@/components/layout/AppShell'
+import { useStores } from '@/hooks/useStores'
 import { mockPositions, mockStores } from '@/lib/mock-data'
 import type { CreatedInvitationState, InvitationFormData } from './invitation-types'
 
@@ -20,7 +21,8 @@ export function InvitationSuccessView({
   onOpenList,
   onCreateAnother,
 }: InvitationSuccessViewProps) {
-  const storeName = mockStores.find((store) => store.id === form.store_id)?.name.replace('Homies Milk Tea - ', '') || form.store_id
+  const { allStores } = useStores()
+  const storeName = (allStores.find((store) => store.id === form.store_id)?.name || mockStores.find((store) => store.id === form.store_id)?.name || form.store_id).replace('Homies Milk Tea - ', '')
   const positionName = mockPositions.find((position) => position.id === form.position_id)?.name || form.position_id
 
   return (
@@ -75,8 +77,12 @@ export function InvitationSuccessView({
                 <p className="font-medium text-gray-900">{form.department_name}</p>
               </div>
               <div className="bg-white rounded-lg p-2.5">
-                <p className="text-gray-500 text-xs">Lương chính thức</p>
-                <p className="font-medium text-gray-900">{Number(form.official_salary || 0).toLocaleString('vi-VN')} đ</p>
+                <p className="text-gray-500 text-xs">{form.employee_type === 'part_time' ? 'Lương theo giờ' : 'Lương tháng'}</p>
+                <p className="font-medium text-gray-900">
+                  {form.employee_type === 'part_time'
+                    ? `${Number(form.hourly_rate || 0).toLocaleString('vi-VN')} đ/giờ`
+                    : `${Number(form.official_salary || 0).toLocaleString('vi-VN')} đ/tháng`}
+                </p>
               </div>
               <div className="bg-white rounded-lg p-2.5">
                 <p className="text-gray-500 text-xs">Thử việc</p>
@@ -118,6 +124,7 @@ export function InvitationSuccessView({
               <ul className="text-sm text-red-800 space-y-1">
                 <li>• Lời mời đã được tạo nhưng email chưa gửi được</li>
                 <li>• Vào danh sách lời mời để kiểm tra lỗi và bấm gửi lại</li>
+                <li>• Không cần chờ email: ở danh sách lời mời bấm &quot;Sao chép link&quot; rồi gửi cho ứng viên qua Zalo</li>
                 {createdInvitation.last_send_error && (
                   <li>• Lý do gần nhất: {createdInvitation.last_send_error}</li>
                 )}

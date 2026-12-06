@@ -107,16 +107,20 @@ export function InvitationEmailPreview({ form, emailConfig }: InvitationEmailPre
                   <strong className="mt-1 block text-slate-900">{form.hire_date || '[Chưa chọn]'}</strong>
                 </div>
                 <div className="rounded-2xl bg-white p-3">
-                  <span className="block text-slate-500">Loại nhân viên</span>
-                  <strong className="mt-1 block text-slate-900">{form.employee_type}</strong>
+                  <span className="block text-slate-500">Hình thức làm việc</span>
+                  <strong className="mt-1 block text-slate-900">
+                    {form.employee_type === 'part_time' ? 'Part-time' : form.employee_type === 'full_time' ? 'Full-time' : '[Chưa chọn]'}
+                  </strong>
                 </div>
                 <div className="rounded-2xl bg-white p-3">
                   <span className="block text-slate-500">Cấp bậc</span>
                   <strong className="mt-1 block text-slate-900">{form.job_level || '[Chưa chọn]'}</strong>
                 </div>
                 <div className="rounded-2xl bg-white p-3">
-                  <span className="block text-slate-500">Lương chính thức</span>
-                  <strong className="mt-1 block text-slate-900">{formatCurrency(form.official_salary)}</strong>
+                  <span className="block text-slate-500">{form.employee_type === 'part_time' ? 'Lương theo giờ' : 'Lương tháng'}</span>
+                  <strong className="mt-1 block text-slate-900">
+                    {form.employee_type === 'part_time' ? `${formatCurrency(form.hourly_rate)}/giờ` : formatCurrency(form.official_salary)}
+                  </strong>
                 </div>
                 <div className="rounded-2xl bg-white p-3">
                   <span className="block text-slate-500">Lương KPI</span>

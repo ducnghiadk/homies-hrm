@@ -49,6 +49,8 @@ export interface EmployeeInvitation {
   employee_type?: EmploymentType
   job_level?: string
   official_salary?: number
+  /** Lương theo giờ (bán thời gian) */
+  hourly_rate?: number
   kpi_salary?: number
   is_probationary?: boolean
   probation_policy?: ProbationPolicy
@@ -58,6 +60,8 @@ export interface EmployeeInvitation {
   auto_complete_probation?: boolean
   role: string
   invited_by: string
+  /** Hạn dùng link mời (ISO), trống = không hết hạn */
+  expires_at?: string
   invited_at: string
   status: InvitationStatus
   notes?: string
@@ -105,6 +109,8 @@ export interface InvitationFormData {
   employee_type?: EmploymentType
   job_level?: string
   official_salary?: number
+  /** Lương theo giờ (bán thời gian) */
+  hourly_rate?: number
   kpi_salary?: number
   is_probationary?: boolean
   probation_policy?: ProbationPolicy

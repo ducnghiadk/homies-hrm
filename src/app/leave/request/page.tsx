@@ -136,11 +136,21 @@ function LeavePageInner() {
       return
     }
 
-    const saved = await leaveAdapter.createLeaveRequest(pendingSubmit, user || undefined)
+    let saved: LeaveRequest
+    try {
+      saved = await leaveAdapter.createLeaveRequest(pendingSubmit, user || undefined)
+    } catch (err) {
+      // Máy chủ chưa lưu được: hoàn lại số ngày phép đang chờ vừa giữ
+      rejectQuotaRestore(pendingSubmit.employee_id, pendingSubmit.leave_type, pendingSubmit.days)
+      toast.error('Không gửi được đơn nghỉ', { description: err instanceof Error ? err.message : undefined })
+      setSubmitDialog(false)
+      return
+    }
+
     setRequests(prev => [saved, ...prev.filter(r => r.id !== saved.id)])
     setShowForm(false)
     setSubmitDialog(false)
-    toast.success('Đã gửi đơn xin nghỉ lên CSDL!', {
+    toast.success('Đã gửi đơn xin nghỉ lên máy chủ!', {
       description: `${pendingSubmit.leave_type_label} • ${pendingSubmit.days} ngày (còn ${quotaResult.quota?.remaining ?? '?'} ngày)`,
     })
     setPendingSubmit(null)
@@ -175,6 +185,14 @@ function LeavePageInner() {
     if (!approveDialog.id) return
     setIsProcessing(true)
 
+    try {
+      await leaveAdapter.updateLeaveRequestStatus(approveDialog.id, 'approved', user || undefined)
+    } catch (err) {
+      toast.error('Không duyệt được đơn nghỉ', { description: err instanceof Error ? err.message : undefined })
+      setIsProcessing(false)
+      return
+    }
+
     const req = requests.find(r => r.id === approveDialog.id)
 
     // Auto-deduct: used += days, pending -= days
@@ -187,8 +205,6 @@ function LeavePageInner() {
       )
     }
 
-    await leaveAdapter.updateLeaveRequestStatus(approveDialog.id, 'approved', user || undefined)
-
     setRequests(prev => prev.map(r =>
       r.id === approveDialog.id ? {
         ...r, status: 'approved' as const,
@@ -196,7 +212,7 @@ function LeavePageInner() {
         approved_at: new Date().toISOString(),
       } : r
     ))
-    toast.success('Đã duyệt đơn nghỉ trên CSDL', { description: `Đơn của ${approveDialog.name} đã được duyệt thành công.` })
+    toast.success('Đã duyệt đơn nghỉ', { description: `Đơn của ${approveDialog.name} đã được duyệt thành công.` })
     setApproveDialog({ isOpen: false, id: null, name: '' })
     setIsProcessing(false)
     setRefreshKey(v => v + 1)
@@ -206,6 +222,14 @@ function LeavePageInner() {
     if (!rejectDialog.id) return
     setIsProcessing(true)
 
+    try {
+      await leaveAdapter.updateLeaveRequestStatus(rejectDialog.id, 'rejected', user || undefined, data?.reason)
+    } catch (err) {
+      toast.error('Không từ chối được đơn nghỉ', { description: err instanceof Error ? err.message : undefined })
+      setIsProcessing(false)
+      return
+    }
+
     const req = requests.find(r => r.id === rejectDialog.id)
 
     // Auto-deduct: hoàn pending
@@ -214,8 +238,6 @@ function LeavePageInner() {
       // Sync: xóa attendance records nếu có
       removeLeaveAttendanceRecords(req.id)
     }
-
-    await leaveAdapter.updateLeaveRequestStatus(rejectDialog.id, 'rejected', user || undefined, data?.reason)
 
     setRequests(prev => prev.map(r =>
       r.id === rejectDialog.id ? {
@@ -237,6 +259,14 @@ function LeavePageInner() {
     if (!cancelDialog.id) return
     setIsProcessing(true)
 
+    try {
+      await leaveAdapter.updateLeaveRequestStatus(cancelDialog.id, 'cancelled', user || undefined)
+    } catch (err) {
+      toast.error('Không hủy được đơn nghỉ', { description: err instanceof Error ? err.message : undefined })
+      setIsProcessing(false)
+      return
+    }
+
     const req = requests.find(r => r.id === cancelDialog.id)
 
     // Auto-deduct: hoàn quota dựa trên status cũ
@@ -247,8 +277,6 @@ function LeavePageInner() {
         removeLeaveAttendanceRecords(req.id)
       }
     }
-
-    await leaveAdapter.updateLeaveRequestStatus(cancelDialog.id, 'cancelled', user || undefined)
 
     setRequests(prev => prev.map(r =>
       r.id === cancelDialog.id ? { ...r, status: 'cancelled' as const, updated_at: new Date().toISOString() } : r

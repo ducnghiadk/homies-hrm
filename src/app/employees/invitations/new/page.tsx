@@ -4,7 +4,13 @@ import { useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, Eye, FileText, Save, Send } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import AppShell from '@/components/layout/AppShell'
-import { EmployeeService } from '@/lib/services/employee-service'
+import {
+  createServerInvitation,
+  fetchInvitationSettings,
+  sendServerInvitationEmail,
+  syncInvitationsFromServer,
+} from '@/lib/services/employees/invitation-server-client'
+import { canRoleManageInvitations, type InvitationSettings } from '@/lib/invitations/invitation-settings'
 import { useAuthStore } from '@/store/auth-store'
 import { mockPositions } from '@/lib/mock-data'
 import { useStores } from '@/hooks/useStores'
@@ -54,44 +60,6 @@ const STEP_ITEMS = [
   { step: 3, title: 'Kiểm tra gửi', hint: 'Checklist sẵn sàng' },
 ] as const
 
-async function sendInvitationEmailRequest(input: {
-  id: string
-  full_name: string
-  email: string
-  store_id: string
-  position_id: string
-  email_subject?: string
-  email_personal_note?: string
-  email_deadline?: string
-  email_support_name?: string
-  email_support_info?: string
-  hire_date?: string
-  department_name?: string
-  employee_type?: string
-  job_level?: string
-  official_salary?: number
-  kpi_salary?: number
-  is_probationary?: boolean
-  probation_policy?: string
-  probation_end_date?: string
-  probation_salary_mode?: string
-  probation_salary_value?: number
-  auto_complete_probation?: boolean
-}) {
-  const response = await fetch('/api/invitations/send', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      invitation: input,
-    }),
-  })
-
-  const result = await response.json() as { ok: boolean; error?: string }
-  return result
-}
-
 export default function NewInvitationPage() {
   const { user, isAuthenticated, hasHydrated } = useAuthStore()
   const { allStores } = useStores()
@@ -104,6 +72,8 @@ export default function NewInvitationPage() {
   const [saving, setSaving] = useState(false)
   const [createdInvitation, setCreatedInvitation] = useState<CreatedInvitationState | null>(null)
   const [previewPulse, setPreviewPulse] = useState(0)
+  const [settings, setSettings] = useState<InvitationSettings | null>(null)
+  const [submitError, setSubmitError] = useState('')
 
   const getDefaultDepartment = (positionId: string) => {
     const position = mockPositions.find((item) => item.id === positionId)
@@ -111,11 +81,6 @@ export default function NewInvitationPage() {
     if (position.level >= 4) return 'Quản lý cửa hàng'
     if (position.level === 3) return 'Quản lý cửa hàng'
     return 'Vận hành cửa hàng'
-  }
-
-  const getDefaultSalary = (positionId: string) => {
-    const position = mockPositions.find((item) => item.id === positionId)
-    return position?.base_salary?.toString() || ''
   }
 
   const getDefaultProbationEndDate = (hireDate: string) => {
@@ -132,16 +97,27 @@ export default function NewInvitationPage() {
     }
   }, [hasHydrated, isAuthenticated, router])
 
+  useEffect(() => {
+    if (!hasHydrated || !isAuthenticated) return
+    let active = true
+    fetchInvitationSettings().then((result) => {
+      if (active && result.ok && result.data) setSettings(result.data)
+    })
+    return () => {
+      active = false
+    }
+  }, [hasHydrated, isAuthenticated])
+
   const readinessChecks = useMemo(() => {
     return [
       { label: 'Có tên ứng viên', done: Boolean(form.full_name.trim()) },
       { label: 'Có email liên hệ', done: Boolean(form.email.trim()) },
       { label: 'Có chi nhánh và vị trí', done: Boolean(form.store_id && form.position_id) },
-      { label: 'Có mức lương chính thức', done: Number(form.official_salary || 0) > 0 },
+      { label: 'Đã chọn Part-time/Full-time và nhập lương', done: form.employee_type === 'part_time' ? Number(form.hourly_rate || 0) > 0 : form.employee_type === 'full_time' && Number(form.official_salary || 0) > 0 },
       { label: 'Đã đặt ngày vào làm', done: Boolean(form.hire_date) },
       { label: 'Nội dung email hoàn chỉnh', done: Boolean(emailConfig.subject.trim() && emailConfig.deadline.trim()) },
     ]
-  }, [emailConfig.deadline, emailConfig.subject, form.email, form.full_name, form.hire_date, form.official_salary, form.position_id, form.store_id])
+  }, [emailConfig.deadline, emailConfig.subject, form.email, form.full_name, form.employee_type, form.hire_date, form.hourly_rate, form.official_salary, form.position_id, form.store_id])
 
   const readinessPercent = Math.round((readinessChecks.filter((item) => item.done).length / readinessChecks.length) * 100)
   const completedChecks = readinessChecks.filter((item) => item.done).length
@@ -157,7 +133,9 @@ export default function NewInvitationPage() {
     )
   }
 
+  // CEO luôn được mời; quản lý cửa hàng theo Cài đặt > Phân quyền
   const canAccess = ['ceo', 'hr_admin'].includes(user.role)
+    || (settings ? canRoleManageInvitations(user.role, 'invite', settings) : false)
 
   if (!canAccess) {
     return (
@@ -176,8 +154,6 @@ export default function NewInvitationPage() {
       if (key === 'position_id') {
         const positionId = String(value)
         next.department_name = current.department_name || getDefaultDepartment(positionId)
-        next.official_salary = current.official_salary || getDefaultSalary(positionId)
-        next.probation_salary_value = current.probation_salary_value || getDefaultSalary(positionId)
       }
 
       if (key === 'hire_date') {
@@ -213,8 +189,6 @@ export default function NewInvitationPage() {
       }
 
       next.department_name = getDefaultDepartment(preset.position_id)
-      next.official_salary = getDefaultSalary(preset.position_id)
-      next.probation_salary_value = getDefaultSalary(preset.position_id)
       if (current.hire_date) {
         next.probation_end_date = getDefaultProbationEndDate(current.hire_date)
       }
@@ -231,9 +205,10 @@ export default function NewInvitationPage() {
     store_id: form.store_id,
     position_id: form.position_id,
     department_name: form.department_name.trim(),
-    employee_type: form.employee_type,
+    employee_type: form.employee_type || undefined,
     job_level: form.job_level,
-    official_salary: Number(form.official_salary),
+    official_salary: form.employee_type === 'full_time' ? Number(form.official_salary) : undefined,
+    hourly_rate: form.employee_type === 'part_time' ? Number(form.hourly_rate) : undefined,
     kpi_salary: Number(form.kpi_salary || 0),
     is_probationary: form.is_probationary,
     probation_policy: form.probation_policy,
@@ -256,14 +231,26 @@ export default function NewInvitationPage() {
     return Object.keys(nextErrors).length === 0
   }
 
+  const createOnServer = async () => {
+    setSubmitError('')
+    const created = await createServerInvitation(buildInvitationPayload())
+    if (!created.ok || !created.data) {
+      setSubmitError(created.error || INVITATION_COPY.sendFailedMessage)
+      return null
+    }
+    return created.data
+  }
+
   const handleSaveDraft = async () => {
     if (!validateCurrentForm()) return
 
     setSaving(true)
-    const created = EmployeeService.createInvitation(buildInvitationPayload(), user.id)
-
-    await new Promise((resolve) => setTimeout(resolve, 400))
-
+    const created = await createOnServer()
+    if (!created) {
+      setSaving(false)
+      return
+    }
+    await syncInvitationsFromServer()
     setSaving(false)
     setCreatedInvitation({
       id: created.id,
@@ -279,51 +266,21 @@ export default function NewInvitationPage() {
     if (!validateCurrentForm()) return
 
     setSaving(true)
-    const created = EmployeeService.createInvitation(buildInvitationPayload(), user.id)
-
-    const sendResult = await sendInvitationEmailRequest({
-      id: created.id,
-      full_name: created.full_name,
-      email: created.email,
-      store_id: created.store_id,
-      position_id: created.position_id,
-      email_subject: created.email_subject,
-      email_personal_note: created.email_personal_note,
-      email_deadline: created.email_deadline,
-      email_support_name: created.email_support_name,
-      email_support_info: created.email_support_info,
-      hire_date: created.hire_date,
-      department_name: created.department_name,
-      employee_type: created.employee_type,
-      job_level: created.job_level,
-      official_salary: created.official_salary,
-      kpi_salary: created.kpi_salary,
-      is_probationary: created.is_probationary,
-      probation_policy: created.probation_policy,
-      probation_end_date: created.probation_end_date,
-      probation_salary_mode: created.probation_salary_mode,
-      probation_salary_value: created.probation_salary_value,
-      auto_complete_probation: created.auto_complete_probation,
-    })
-
-    const sent = sendResult.ok
-      ? EmployeeService.sendInvitation(created.id, user)
-      : EmployeeService.markInvitationSendFailed(
-          created.id,
-          sendResult.error || INVITATION_COPY.sendFailedMessage,
-          user,
-        )
-
-    await new Promise((resolve) => setTimeout(resolve, 600))
-
+    const created = await createOnServer()
+    if (!created) {
+      setSaving(false)
+      return
+    }
+    const sendResult = await sendServerInvitationEmail(created.id)
+    await syncInvitationsFromServer()
     setSaving(false)
     setCreatedInvitation({
       id: created.id,
       full_name: created.full_name,
       email: created.email,
-      status: sent ? 'sent' : 'draft',
-      send_status: sent ? 'sent_success' : 'sent_failed',
-      last_send_error: sent?.last_send_error,
+      status: sendResult.ok ? 'sent' : 'draft',
+      send_status: sendResult.ok ? 'sent_success' : 'sent_failed',
+      last_send_error: sendResult.ok ? undefined : sendResult.error || INVITATION_COPY.sendFailedMessage,
     })
   }
 
@@ -338,6 +295,7 @@ export default function NewInvitationPage() {
     setEmailConfig(createInitialEmailConfig())
     setErrors({})
     setCreatedInvitation(null)
+    setSubmitError('')
     setCurrentStep(1)
     setSelectedPreset('')
   }
@@ -421,6 +379,12 @@ export default function NewInvitationPage() {
                     </>
                   )}
                 </button>
+
+                {submitError ? (
+                  <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                    {submitError}
+                  </p>
+                ) : null}
 
                 <div className="grid gap-2 sm:grid-cols-2">
                   <button
